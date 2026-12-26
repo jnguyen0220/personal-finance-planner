@@ -64,7 +64,7 @@ export function Stat({
 }) {
   const positive = tone === "green";
   return (
-    <div className="card group p-5 transition-shadow hover:shadow-md">
+    <div className="p-5">
       <p className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{label}</p>
       <p
         className={`mt-3 text-[1.75rem] font-bold leading-tight tracking-tight tabular-nums ${
@@ -79,7 +79,7 @@ export function Stat({
 
 export function OutstandingBanner({ data }: { data: OutstandingBalance }) {
   return (
-    <div className="card border-amber-300/70 bg-amber-50/70 p-4">
+    <div className="border-t border-amber-300/70 bg-amber-50/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <StatusBadge tone="warning">Outstanding</StatusBadge>
@@ -107,7 +107,7 @@ export function CategoryBreakdown({
   const income = items.filter((i) => i.kind === "income");
   const expense = items.filter((i) => i.kind === "expense");
   return (
-    <div className={`grid gap-4 ${showIncome ? "sm:grid-cols-2" : ""}`}>
+    <div className={`grid gap-px border-t border-[var(--border)] bg-[var(--border)] ${showIncome ? "sm:grid-cols-2" : ""}`}>
       {showIncome && <BreakdownList title="Income by category" items={income} tone="green" />}
       <BreakdownList title="Expenses by category" items={expense} tone="red" />
     </div>
@@ -125,7 +125,7 @@ function BreakdownList({
 }) {
   const total = items.reduce((sum, i) => sum + i.total, 0);
   return (
-    <div className="card p-4">
+    <div className="bg-[var(--surface)] p-5">
       <div className="mb-2 flex items-baseline justify-between">
         <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">{title}</h3>
         <span className={`text-sm font-bold tabular-nums ${tone === "green" ? "text-emerald-600" : "text-red-600"}`}>

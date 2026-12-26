@@ -652,7 +652,9 @@ fn compute_outstanding(
 
     let expected = year_expected(selected_year);
     let paid = paid_by_year.get(&selected_year).copied().unwrap_or(0.0);
-    let outstanding = carry_over + (expected - paid);
+    // A property can be paid ahead. Rent owed cannot be negative; the credit
+    // remains part of carry-over and offsets future rent.
+    let outstanding = (carry_over + (expected - paid)).max(0.0);
 
     // Show the rent active at the latest accrued month, else the most recent lease.
     let display_month = std::cmp::min(selected_year * 12 + 11, cap);
@@ -680,6 +682,22 @@ fn compute_outstanding(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn overpaid_rent_has_no_negative_outstanding_balance() {
+        let current_month = current_month_index();
+        let spans = [LeaseSpan {
+            start: current_month,
+            end: None,
+            rent: 1_500.0,
+            rent_due_day: None,
+        }];
+        let paid_by_year = HashMap::from([(current_year(), 3_100.0)]);
+
+        let balance = compute_outstanding(&spans, &paid_by_year, current_year());
+
+        assert_eq!(balance.outstanding, 0.0);
+    }
 
     #[test]
     fn ended_lease_keeps_past_balance_without_accruing_future_rent() {

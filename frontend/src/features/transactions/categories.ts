@@ -54,6 +54,15 @@ export function topLevel(categories: CategoryInfo[]): CategoryInfo[] {
     .sort((a, b) => a.position - b.position);
 }
 
+/// The top-level section (for example, Tenant or Property) for a category.
+export function sectionFor(categories: CategoryInfo[], categoryId: string): CategoryInfo | null {
+  if (!categories) return null;
+  const category = categories.find((c) => c.id === categoryId);
+  if (!category) return null;
+  if (category.parent_id == null) return category;
+  return categories.find((c) => c.id === category.parent_id) ?? null;
+}
+
 /// The selectable leaf categories usable for `node`: itself if a leaf,
 /// otherwise its applicable children.
 export function leavesFor(categories: CategoryInfo[], node: CategoryInfo): CategoryInfo[] {
