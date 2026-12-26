@@ -51,9 +51,11 @@ export default function Notifications() {
   return (
     <div className="relative" ref={ref}>
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label="Notifications"
-        className="relative flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface)] text-[var(--muted)] transition hover:text-[var(--foreground)]"
+        aria-expanded={open}
+        className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-transparent bg-transparent text-[var(--muted)] transition hover:border-[var(--border)] hover:bg-[var(--surface-2)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
       >
         <BellIcon />
         {count > 0 && (
@@ -82,7 +84,7 @@ export default function Notifications() {
                   <Link
                     href={a.link}
                     onClick={() => setOpen(false)}
-                    className="mt-1.5 block text-sm font-medium hover:text-indigo-600"
+                    className="mt-1.5 block text-sm font-medium hover:text-[var(--brand-contrast)]"
                   >
                     {a.title}
                   </Link>

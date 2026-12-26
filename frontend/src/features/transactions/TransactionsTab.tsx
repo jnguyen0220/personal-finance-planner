@@ -41,23 +41,23 @@ export function TransactionsTab({
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap gap-2">
-        <button
-          key="all"
-          onClick={() => setCatTab("all")}
-          className={`pill ${catTab === "all" ? "pill-active" : ""}`}
-        >
-          All
-        </button>
-        {tabNodes.map((n) => (
-          <button
-            key={n.id}
-            onClick={() => setCatTab(n.id)}
-            className={`pill capitalize ${catTab === n.id ? "pill-active" : ""}`}
+      <div className="mb-4">
+        <label className="inline-flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--muted)]">
+          Category
+          <select
+            aria-label="Filter transactions by category"
+            value={catTab}
+            onChange={(event) => setCatTab(event.target.value)}
+            className="input max-w-[220px] !rounded-md !border-transparent !bg-[var(--surface-2)] !py-1.5"
           >
-            {n.label}
-          </button>
-        ))}
+            <option value="all">All categories</option>
+            {tabNodes.map((node) => (
+              <option key={node.id} value={node.id}>
+                {node.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {catTab !== "all" && (

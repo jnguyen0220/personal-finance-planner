@@ -13,7 +13,7 @@ pfp/
 
 ## Features
 
-- **Properties** — rentals or personal homes, with per-property income/expense/net totals.
+- **Properties** — one portfolio view for rentals and owner-occupied homes, with consistent financial summaries and current-use filters.
 - **Transactions** — income (e.g. rent) and expenses (repairs, insurance, utilities, tax, mortgage), each optionally linked to a tenant and a receipt. On rentals, tenant-paid utilities are recorded as income rather than a landlord expense.
 - **Tenants** — contact details, a current-tenant flag, and one or more leases (monthly rent, start/end).
 - **Insurance** — provider, policy number, premium, expiry date; the dashboard highlights policies expiring soon or already expired.

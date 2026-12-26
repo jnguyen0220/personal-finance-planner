@@ -193,9 +193,32 @@ pub async fn outstanding(
     Ok(Json(outstanding_for(&st, &id, selected_year).await?))
 }
 
-/// Rent owed by a property's current tenant for `selected_year`. Shared by the
-/// `outstanding` endpoint and the automated messaging job.
+/// Rent owed for a property for `selected_year`. Ended leases remain in the
+/// calculation so unpaid balances survive a tenant moving out.
 pub(crate) async fn outstanding_for(
+    st: &AppState,
+    property_id: &str,
+    selected_year: i32,
+) -> AppResult<OutstandingBalance> {
+    let today = crate::dates::today().format("%Y-%m-%d").to_string();
+    let lease_rows = crate::db::fetch_all(
+        &st.pool,
+        sqlx::query_as::<_, LeaseRow>(
+            "SELECT l.monthly_rent, l.start_date, l.end_date, l.rent_due_day \
+             FROM leases l JOIN tenants t ON t.id = l.tenant_id \
+             WHERE t.property_id = ? AND (t.is_current = 1 OR (l.end_date IS NOT NULL AND l.end_date <= ?))",
+        )
+        .bind(property_id)
+        .bind(&today),
+    )
+    .await?;
+    let spans = lease_spans_from(lease_rows);
+    let paid_by_year = rent_paid_by_year(st, property_id).await?;
+    Ok(compute_outstanding(&spans, &paid_by_year, selected_year))
+}
+
+/// Rent attributable only to the current tenant, for tenant-facing reminders.
+pub(crate) async fn current_tenant_outstanding_for(
     st: &AppState,
     property_id: &str,
     selected_year: i32,
@@ -208,9 +231,8 @@ pub(crate) async fn outstanding_for(
         .bind(property_id),
     )
     .await?;
-    let tenant_id = match tenant_id {
-        Some(t) => t,
-        None => return Ok(compute_outstanding(&[], &HashMap::new(), selected_year)),
+    let Some(tenant_id) = tenant_id else {
+        return Ok(compute_outstanding(&[], &HashMap::new(), selected_year));
     };
 
     let lease_rows = crate::db::fetch_all(
@@ -265,7 +287,7 @@ pub async fn overview(
     .await?;
 
     let sum_map = income_expense_by_property(&st, &year).await?;
-    let spans_by_prop = current_lease_spans_by_property(&st).await?;
+    let spans_by_prop = tracked_lease_spans_by_property(&st).await?;
     let paid_map = rent_paid_by_property_year(&st).await?;
     let tenant_map = current_tenant_names(&st).await?;
 
@@ -319,16 +341,19 @@ async fn income_expense_by_property(
         .collect())
 }
 
-/// Lease spans of every property's current tenant, grouped by property.
-async fn current_lease_spans_by_property(
+/// Lease spans for current tenants and ended leases, grouped by property.
+async fn tracked_lease_spans_by_property(
     st: &AppState,
 ) -> AppResult<HashMap<String, Vec<LeaseSpan>>> {
+    let today = crate::dates::today().format("%Y-%m-%d").to_string();
     let lease_rows = crate::db::fetch_all(
         &st.pool,
         sqlx::query_as::<_, (String, f64, Option<String>, Option<String>, Option<i64>)>(
             "SELECT t.property_id, l.monthly_rent, l.start_date, l.end_date, l.rent_due_day \
-             FROM leases l JOIN tenants t ON t.id = l.tenant_id WHERE t.is_current = 1",
-        ),
+             FROM leases l JOIN tenants t ON t.id = l.tenant_id \
+             WHERE t.is_current = 1 OR (l.end_date IS NOT NULL AND l.end_date <= ?)",
+        )
+        .bind(&today),
     )
     .await?;
     let mut spans_by_prop: HashMap<String, Vec<LeaseSpan>> = HashMap::new();
@@ -649,5 +674,31 @@ fn compute_outstanding(
         carry_over,
         outstanding,
         year,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ended_lease_keeps_past_balance_without_accruing_future_rent() {
+        let current_month = current_month_index();
+        let ended_start = current_month - 14;
+        let ended_end = current_month - 13;
+        let ended_year = ended_start / 12;
+        let spans = [LeaseSpan {
+            start: ended_start,
+            end: Some(ended_end),
+            rent: 1_000.0,
+            rent_due_day: None,
+        }];
+        let paid_by_year = HashMap::from([(ended_year, 500.0)]);
+
+        let balance = compute_outstanding(&spans, &paid_by_year, current_year());
+
+        assert_eq!(balance.expected, 0.0);
+        assert_eq!(balance.carry_over, 1_500.0);
+        assert_eq!(balance.outstanding, 1_500.0);
     }
 }

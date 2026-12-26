@@ -12,6 +12,7 @@ import {
 } from "@/lib/api";
 import { Field } from "@/components/ui/Field";
 import { DeleteButton } from "@/components/ui/DeleteButton";
+import { Modal } from "@/components/ui/Modal";
 
 export function ProvidersTab({
   propertyId,
@@ -34,6 +35,7 @@ export function ProvidersTab({
   const [homepage, setHomepage] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   const [tenantId, setTenantId] = useState(currentTenants[0]?.id ?? "");
   const [sendMsg, setSendMsg] = useState<string | null>(null);
@@ -54,6 +56,7 @@ export function ProvidersTab({
       setPhone("");
       setHomepage("");
       await queryClient.invalidateQueries({ queryKey: ["providers", propertyId] });
+      setAdding(false);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -81,37 +84,22 @@ export function ProvidersTab({
 
   return (
     <div>
-      <form onSubmit={addProvider} className="mb-6 card p-5">
-        {err && <p className="mb-3 text-sm text-red-700">{err}</p>}
-        <div className="flex flex-wrap items-end gap-3">
-          <Field label="Utility">
-            <select className="input" value={selectedKind} onChange={(e) => setKind(e.target.value)}>
-              {kinds.map((k) => (
-                <option key={k} value={k}>
-                  {k[0].toUpperCase() + k.slice(1)}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Provider name">
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
-          </Field>
-          <Field label="Phone">
-            <input className="input" value={phone} onChange={(e) => setPhone(formatPhoneInput(e.target.value))} />
-          </Field>
-          <Field label="Homepage">
-            <input
-              className="input w-56"
-              placeholder="https://…"
-              value={homepage}
-              onChange={(e) => setHomepage(e.target.value)}
-            />
-          </Field>
-          <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? "Saving…" : "Add provider"}
-          </button>
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">Utility providers</h2>
+          <p className="mt-0.5 text-sm text-[var(--muted)]">Keep service contacts handy for this property.</p>
         </div>
-      </form>
+        <button
+          type="button"
+          onClick={() => {
+            setErr(null);
+            setAdding(true);
+          }}
+          className="btn-primary"
+        >
+          Add provider
+        </button>
+      </div>
 
       {propertyKind !== "personal" && (
         <div className="mb-6 card p-5">
@@ -147,7 +135,12 @@ export function ProvidersTab({
       )}
 
       {providers.length === 0 ? (
-        <p className="card px-4 py-8 text-center text-sm text-[var(--muted)]">No providers yet.</p>
+        <div className="card px-4 py-8 text-center">
+          <p className="text-sm font-medium">No providers yet</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Add a utility provider to keep its contact details available.
+          </p>
+        </div>
       ) : (
         <div className="table-card">
           <div className="table-scroll">
@@ -190,6 +183,44 @@ export function ProvidersTab({
           </table>
           </div>
         </div>
+      )}
+      {adding && (
+        <Modal
+          title="Add utility provider"
+          description="Save service contact details for this property."
+          onClose={() => setAdding(false)}
+          onSubmit={addProvider}
+          error={err}
+          saving={saving}
+          submitLabel="Add provider"
+          size="wide"
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Utility">
+              <select className="input w-full" value={selectedKind} onChange={(e) => setKind(e.target.value)}>
+                {kinds.map((k) => (
+                  <option key={k} value={k}>
+                    {k[0].toUpperCase() + k.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Provider name">
+              <input className="input w-full" value={name} onChange={(e) => setName(e.target.value)} required />
+            </Field>
+            <Field label="Phone">
+              <input className="input w-full" value={phone} onChange={(e) => setPhone(formatPhoneInput(e.target.value))} />
+            </Field>
+            <Field label="Homepage">
+              <input
+                className="input w-full"
+                placeholder="https://…"
+                value={homepage}
+                onChange={(e) => setHomepage(e.target.value)}
+              />
+            </Field>
+          </div>
+        </Modal>
       )}
     </div>
   );

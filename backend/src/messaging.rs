@@ -8,7 +8,7 @@ use sqlx::SqlitePool;
 use uuid::Uuid;
 
 use crate::dates;
-use crate::handlers::properties::outstanding_for;
+use crate::handlers::properties::current_tenant_outstanding_for;
 use crate::sms;
 use crate::state::AppState;
 
@@ -222,7 +222,7 @@ async fn outstanding_messages(st: &AppState) -> Result<Vec<Pending>, sqlx::Error
         if t.rent_due_day.is_some_and(|day| today_day <= day) {
             continue;
         }
-        let balance = outstanding_for(st, &t.property_id, year)
+        let balance = current_tenant_outstanding_for(st, &t.property_id, year)
             .await
             .map(|b| b.outstanding)
             .unwrap_or(0.0);

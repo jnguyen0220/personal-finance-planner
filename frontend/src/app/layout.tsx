@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Link from "next/link";
+import { MainNav } from "@/components/MainNav";
 import Notifications from "@/components/Notifications";
 import QueryProvider from "@/components/QueryProvider";
 import "./globals.css";
@@ -8,7 +9,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Property Tracker",
+  title: "Property Ledger",
   description: "Track income, expenses, tenants and insurance across your properties.",
 };
 
@@ -22,37 +23,36 @@ export default function RootLayout({
       <body className={`${inter.variable} min-h-screen font-sans`}>
         <QueryProvider>
           <header className="sticky top-0 z-10 border-b border-[var(--border)] bg-[var(--surface)]/85 backdrop-blur-md print:hidden">
-            <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
-              <Link href="/" className="group flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-indigo-700 text-sm font-bold text-white shadow-sm ring-1 ring-inset ring-white/10">
-                  PT
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:flex-nowrap sm:px-6">
+              <Link
+                href="/"
+                className="group flex items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+              >
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--brand-deep)] text-[var(--accent)] shadow-sm ring-1 ring-inset ring-white/10">
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m3.5 10 8.5-7 8.5 7" />
+                    <path d="M5.5 9v11h13V9" />
+                    <path d="M9 20v-6h6v6" />
+                  </svg>
                 </span>
-                <span className="text-base font-semibold tracking-tight transition group-hover:text-indigo-600">
-                  Property Tracker
+                <span className="text-[15px] font-semibold tracking-tight transition group-hover:text-[var(--brand-contrast)]">
+                  Property Ledger
                 </span>
               </Link>
-              <div className="flex items-center gap-2 sm:gap-3">
-                <Link
-                  href="/inbox"
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-                >
-                  <InboxIcon />
-                  Invoices
-                </Link>
-                <Link
-                  href="/tax"
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-                >
-                  <TaxIcon />
-                  Tax report
-                </Link>
-                <Link
-                  href="/admin"
-                  className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-[var(--muted)] transition hover:bg-[var(--surface-2)] hover:text-[var(--foreground)]"
-                >
-                  <SettingsIcon />
-                  Admin
-                </Link>
+              <div className="order-3 w-full border-t border-[var(--border)] pt-2 sm:order-none sm:ml-auto sm:w-auto sm:border-0 sm:pt-0">
+                <MainNav />
+              </div>
+              <div className="order-2 ml-auto sm:order-none sm:ml-0">
                 <Notifications />
               </div>
             </div>
@@ -61,68 +61,5 @@ export default function RootLayout({
         </QueryProvider>
       </body>
     </html>
-  );
-}
-
-function InboxIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M22 12h-6l-2 3h-4l-2-3H2" />
-      <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
-    </svg>
-  );
-}
-
-function TaxIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <path d="M14 2v6h6" />
-      <path d="M9 15l6-6" />
-      <path d="M9.5 10.5h.01" />
-      <path d="M14.5 15.5h.01" />
-    </svg>
-  );
-}
-
-function SettingsIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
   );
 }

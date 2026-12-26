@@ -3,24 +3,36 @@
 @tailwind utilities;
 
 :root {
-  --background: #f6f8fb;
+  color-scheme: light;
+  --background: #f4f6f9;
   --surface: #ffffff;
   --surface-2: #f8fafc;
-  --foreground: #0f172a;
+  --foreground: #172033;
   --muted: #64748b;
-  --border: #e5e9f0;
-  --ring: rgb(99 102 241 / 0.35);
+  --border: #e2e8f0;
+  --ring: rgb(59 130 246 / 0.22);
+  --brand-deep: #1e3a5f;
+  --brand-soft: #eff6ff;
+  --brand-contrast: #245d9f;
+  --accent: #3b82f6;
+  --accent-soft: #eff6ff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0b1120;
-    --surface: #111827;
-    --surface-2: #0f1626;
-    --foreground: #e2e8f0;
-    --muted: #94a3b8;
-    --border: #1f2937;
-    --ring: rgb(129 140 248 / 0.4);
+    color-scheme: dark;
+    --background: #0b1220;
+    --surface: #111c2d;
+    --surface-2: #17253a;
+    --foreground: #e5eaf3;
+    --muted: #9eacc0;
+    --border: #2b3a50;
+    --ring: rgb(96 165 250 / 0.3);
+    --brand-deep: #1e40af;
+    --brand-soft: #1e293b;
+    --brand-contrast: #93c5fd;
+    --accent: #60a5fa;
+    --accent-soft: #1e3350;
   }
 }
 
@@ -31,8 +43,14 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+h1 {
+  font-family: var(--font-inter), sans-serif;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
 ::selection {
-  background: rgb(99 102 241 / 0.18);
+  background: rgb(59 130 246 / 0.18);
 }
 
 /* Slim, unobtrusive scrollbars that match the theme. */
@@ -54,11 +72,27 @@ body {
 
 @layer components {
   .card {
-    @apply rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm;
+    @apply rounded-xl border border-[var(--border)] bg-[var(--surface)];
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.025), 0 4px 18px rgb(15 23 42 / 0.02);
   }
 
   .card-hover {
-    @apply transition duration-150 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md;
+    @apply transition duration-150 hover:-translate-y-px hover:border-[var(--ring)];
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.025), 0 4px 18px rgb(15 23 42 / 0.02);
+  }
+
+  .card-hover:hover {
+    box-shadow: 0 8px 22px rgb(15 23 42 / 0.07);
+  }
+
+  .dashboard-section {
+    @apply overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)];
+    box-shadow: 0 16px 40px rgb(15 35 60 / 0.07);
+  }
+
+  .dashboard-section-header {
+    @apply flex flex-col gap-4 border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-4
+      lg:flex-row lg:items-center lg:justify-between;
   }
 
   /* Responsive table shell: fills its container, only scrolls as a last resort. */
@@ -74,6 +108,14 @@ body {
     @apply w-full text-sm;
   }
 
+  .portfolio-table .th {
+    @apply px-4 py-4 text-[11px] font-semibold tracking-[0.12em];
+  }
+
+  .portfolio-table .td {
+    @apply px-4 py-4;
+  }
+
   .data-table thead tr {
     @apply border-b border-[var(--border)] bg-[var(--surface-2)];
   }
@@ -82,25 +124,39 @@ body {
     @apply border-b border-[var(--border)] transition-colors last:border-0 hover:bg-[var(--surface-2)];
   }
 
+  .data-table th:not(:last-child),
+  .data-table td:not(:last-child) {
+    @apply border-r border-[var(--border)];
+  }
+
+  .data-table tbody tr:nth-child(even) {
+    background-color: var(--surface-2);
+  }
+
+  .data-table tbody tr:hover {
+    background-color: var(--brand-soft);
+  }
+
   .input {
     @apply rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--foreground)]
-      outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20;
+      outline-none transition focus:border-[var(--brand-contrast)] focus:ring-2 focus:ring-[var(--ring)];
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium
-      text-white shadow-sm transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/40
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--brand-deep)] px-4 py-2 text-sm font-medium
+      text-white transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]
       disabled:cursor-not-allowed disabled:opacity-50;
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.16);
   }
 
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)]
       px-4 py-2 text-sm font-medium text-[var(--foreground)] shadow-sm transition hover:bg-[var(--background)]
-      focus:outline-none focus:ring-2 focus:ring-indigo-500/30 disabled:cursor-not-allowed disabled:opacity-50;
+      focus:outline-none focus:ring-2 focus:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .link-action {
-    @apply text-sm font-medium text-indigo-600 transition hover:text-indigo-500;
+    @apply text-sm font-semibold text-[var(--brand-contrast)] transition hover:opacity-80;
   }
 
   .link-muted {
@@ -111,22 +167,28 @@ body {
     @apply text-sm font-medium text-red-600 transition hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
-  .pill {
-    @apply rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-sm font-medium
-      text-[var(--muted)] shadow-sm transition hover:border-slate-300 hover:text-[var(--foreground)];
-  }
-
-  .pill-active {
-    @apply border-indigo-600 bg-indigo-600 text-white shadow-sm hover:border-indigo-600 hover:text-white;
-  }
-
   .tab {
-    @apply -mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-medium capitalize text-[var(--muted)]
-      transition hover:border-slate-300 hover:text-[var(--foreground)];
+    @apply whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium capitalize text-[var(--muted)]
+      transition hover:bg-[var(--background)] hover:text-[var(--foreground)];
   }
 
   .tab-active {
-    @apply border-indigo-600 text-indigo-600 hover:border-indigo-600 hover:text-indigo-600;
+    @apply bg-[var(--brand-deep)] text-white shadow-sm hover:bg-[var(--brand-deep)] hover:text-white;
+  }
+
+  .segmented-control {
+    @apply inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-xl border border-[var(--border)]
+      bg-[var(--surface-2)] p-1;
+  }
+
+  .segmented-tab {
+    @apply whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-[var(--muted)]
+      transition hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none
+      focus-visible:ring-2 focus-visible:ring-[var(--ring)];
+  }
+
+  .segmented-tab-active {
+    @apply bg-[var(--brand-deep)] text-white shadow-sm hover:bg-[var(--brand-deep)] hover:text-white;
   }
 
   .th {
@@ -138,7 +200,7 @@ body {
   }
 
   .label {
-    @apply mb-1.5 text-xs font-medium uppercase tracking-wide text-[var(--muted)];
+    @apply mb-1.5 text-sm font-medium text-[var(--foreground)];
   }
 
   .badge {
@@ -146,12 +208,13 @@ body {
   }
 
   .modal-overlay {
-    @apply fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm;
+    @apply fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm;
+    background-color: rgb(15 23 42 / 0.46);
     animation: modal-overlay-in 0.15s ease-out;
   }
 
   .modal-panel {
-    @apply rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl;
+    @apply rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-2xl;
     animation: modal-panel-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   }
 }

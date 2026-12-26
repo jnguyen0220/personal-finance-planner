@@ -4,11 +4,12 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, formatPhone, type MessageStatus, type Tenant } from "@/lib/api";
 import { Field } from "@/components/ui/Field";
+import { StatusBadge, type StatusTone } from "@/components/ui/StatusBadge";
 
-const STATUS_BADGE: Record<MessageStatus, string> = {
-  sent: "bg-green-100 text-green-700",
-  queued: "bg-sky-100 text-sky-700",
-  failed: "bg-red-100 text-red-700",
+const STATUS_TONE: Record<MessageStatus, StatusTone> = {
+  sent: "success",
+  queued: "info",
+  failed: "danger",
 };
 
 export function MessagesTab({
@@ -138,7 +139,7 @@ export function MessagesTab({
                   <td className="td hidden capitalize text-[var(--muted)] md:table-cell">{m.kind.replace(/_/g, " ")}</td>
                   <td className="td max-w-md">{m.body}</td>
                   <td className="td">
-                    <span className={`badge ${STATUS_BADGE[m.status]}`}>{m.status}</span>
+                    <StatusBadge tone={STATUS_TONE[m.status]}>{m.status}</StatusBadge>
                     {m.error && <span className="block text-xs text-red-700">{m.error}</span>}
                   </td>
                 </tr>

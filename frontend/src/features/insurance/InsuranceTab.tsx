@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { api, formatCurrency, type InsurancePolicy } from "@/lib/api";
 import { Field } from "@/components/ui/Field";
+import { Modal } from "@/components/ui/Modal";
 import { MoneyInput } from "@/components/ui/MoneyInput";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 
 export function InsuranceTab({
@@ -22,6 +24,7 @@ export function InsuranceTab({
   const [expiryDate, setExpiryDate] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,6 +44,7 @@ export function InsuranceTab({
       setStartDate("");
       setExpiryDate("");
       await onChange();
+      setAdding(false);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -50,32 +54,21 @@ export function InsuranceTab({
 
   return (
     <div>
-      <form onSubmit={submit} className="mb-6 card p-5">
-        {err && <p className="mb-3 text-sm text-red-700">{err}</p>}
-        <div className="flex flex-wrap items-end gap-3">
-          <Field label="Provider">
-            <input className="input" value={provider} onChange={(e) => setProvider(e.target.value)} required />
-          </Field>
-          <Field label="Policy #">
-            <input className="input" value={policyNumber} onChange={(e) => setPolicyNumber(e.target.value)} />
-          </Field>
-          <Field label="Premium">
-            <MoneyInput className="input w-28" value={premium} onChange={(e) => setPremium(e.target.value)} />
-          </Field>
-          <Field label="Start">
-            <input type="date" className="input" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-          </Field>
-          <Field label="Expiry">
-            <input type="date" className="input" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} required />
-          </Field>
-          <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? "Saving…" : "Add policy"}
-          </button>
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">Insurance</h2>
+          <p className="mt-0.5 text-sm text-[var(--muted)]">Track coverage and renewal dates.</p>
         </div>
-      </form>
+        <button type="button" onClick={() => { setErr(null); setAdding(true); }} className="btn-primary">
+          Add policy
+        </button>
+      </div>
 
       {policies.length === 0 ? (
-        <p className="card px-4 py-8 text-center text-sm text-[var(--muted)]">No insurance policies yet.</p>
+        <div className="card px-4 py-8 text-center">
+          <p className="text-sm font-medium">No insurance policies yet</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">Add a policy to keep its renewal date visible.</p>
+        </div>
       ) : (
         <div className="table-card">
           <div className="table-scroll">
@@ -97,12 +90,7 @@ export function InsuranceTab({
                   const days = p.days_until_expiry;
                   const expired = p.status === "expired";
                   return (
-                    <tr
-                      key={p.id}
-                      className={
-                        expired ? "bg-red-50/60" : p.status === "expiring" ? "bg-amber-50/60" : ""
-                      }
-                    >
+                    <tr key={p.id}>
                       <td className="td">
                         <span className="font-semibold">{p.provider}</span>
                         {p.policy_number && (
@@ -116,13 +104,13 @@ export function InsuranceTab({
                       </td>
                       <td className="td whitespace-nowrap">
                         {expired ? (
-                          <span className="font-medium text-red-700">Expired</span>
+                          <StatusBadge tone="danger">Expired</StatusBadge>
                         ) : days === 0 ? (
-                          <span className="font-medium text-amber-700">Expires today</span>
+                          <StatusBadge tone="warning">Expires today</StatusBadge>
                         ) : p.status === "expiring" ? (
-                          <span className="font-medium text-amber-700">in {days}d</span>
+                          <StatusBadge tone="warning">Expires in {days}d</StatusBadge>
                         ) : (
-                          <span className="font-medium text-emerald-600">Active · in {days}d</span>
+                          <StatusBadge tone="success">Active · in {days}d</StatusBadge>
                         )}
                       </td>
                       <td className="td text-right">
@@ -135,6 +123,36 @@ export function InsuranceTab({
           </table>
           </div>
         </div>
+      )}
+      {adding && (
+        <Modal
+          title="Add insurance policy"
+          description="Record coverage details and the renewal date."
+          onClose={() => setAdding(false)}
+          onSubmit={submit}
+          error={err}
+          saving={saving}
+          submitLabel="Add policy"
+          size="wide"
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="Provider">
+              <input className="input w-full" value={provider} onChange={(e) => setProvider(e.target.value)} required />
+            </Field>
+            <Field label="Policy number">
+              <input className="input w-full" value={policyNumber} onChange={(e) => setPolicyNumber(e.target.value)} />
+            </Field>
+            <Field label="Premium">
+              <MoneyInput className="input w-full" value={premium} onChange={(e) => setPremium(e.target.value)} />
+            </Field>
+            <Field label="Start date">
+              <input type="date" className="input w-full" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+            </Field>
+            <Field label="Expiry date">
+              <input type="date" className="input w-full" value={expiryDate} onChange={(e) => setExpiryDate(e.target.value)} required />
+            </Field>
+          </div>
+        </Modal>
       )}
     </div>
   );
