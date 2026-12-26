@@ -67,7 +67,7 @@ async fn main() {
             .await
             .unwrap_or(true);
             if reminders_on {
-                match notify::reconcile(&scheduler_state.pool).await {
+                match notify::reconcile(&scheduler_state).await {
                     Ok(()) => logs::clear_failure(&scheduler_state.pool, "notifications").await,
                     Err(e) => {
                         logs::record_failure(
@@ -225,6 +225,10 @@ async fn main() {
         .route(
             "/api/properties/:id/providers",
             get(handlers::providers::list_for_property).post(handlers::providers::create),
+        )
+        .route(
+            "/api/providers/fetch",
+            post(handlers::providers::fetch_metadata),
         )
         .route(
             "/api/providers/:id",

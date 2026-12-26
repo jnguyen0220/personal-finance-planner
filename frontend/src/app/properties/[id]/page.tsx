@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -33,7 +33,13 @@ type Tab = "overview" | "transactions" | "tenants" | "insurance" | "hoa" | "prov
 
 export default function PropertyDetail() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const id = params.id;
+  const requestedFilter = searchParams.get("type");
+  const filter =
+    requestedFilter === "all" || requestedFilter === "personal" || requestedFilter === "rental"
+      ? requestedFilter
+      : undefined;
   const queryClient = useQueryClient();
 
   const [tab, setTab] = useState<Tab>("overview");
@@ -68,12 +74,14 @@ export default function PropertyDetail() {
   });
   const summary = summaryQuery.data ?? null;
   const tenants = tenantsQuery.data ?? [];
+  const currentTenant = tenants.find((tenant) => tenant.is_current);
   const transactions = useMemo(() => transactionsQuery.data ?? [], [transactionsQuery.data]);
   const policies = policiesQuery.data ?? [];
   const breakdown = breakdownQuery.data ?? [];
   const outstanding = outstandingQuery.data ?? null;
   const categories = categoriesQuery.data ?? [];
-  const error = propertyQuery.error ?? summaryQuery.error ?? transactionsQuery.error ?? null;
+  const error =
+    propertyQuery.error ?? tenantsQuery.error ?? summaryQuery.error ?? transactionsQuery.error ?? null;
 
   // Mutations refetch only this property's queries plus the portfolio overview,
   // leaving other cached data (and cross-session reference data) untouched.
@@ -101,7 +109,7 @@ export default function PropertyDetail() {
   if (error) {
     return (
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <BackLink />
+        <BackLink filter={filter} />
         <p className="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-2.5 text-sm text-red-700">
           {(error as Error).message}
         </p>
@@ -112,7 +120,7 @@ export default function PropertyDetail() {
   if (!property || !summary) {
     return (
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <BackLink />
+        <BackLink filter={filter} />
         <div className="mt-4 grid grid-cols-3 gap-4">
           {[0, 1, 2].map((i) => (
             <div key={i} className="card h-20 animate-pulse" />
@@ -130,7 +138,7 @@ export default function PropertyDetail() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
-      <BackLink kind={property.kind} />
+      <BackLink kind={property.kind} filter={filter} />
       <div className="mt-4 space-y-4">
         <div className="relative isolate overflow-hidden rounded-2xl bg-[var(--brand-deep)] p-5 text-white shadow-lg shadow-slate-950/10 sm:p-7">
           <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-32 -z-10 h-72 w-72 rounded-full border border-white/10" />
@@ -149,8 +157,16 @@ export default function PropertyDetail() {
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-3">
-              <StatusBadge tone={property.kind === "personal" ? "neutral" : "info"}>
-                {property.kind === "personal" ? "Owner-occupied" : "Rented out"}
+              <StatusBadge
+                tone={property.kind === "rental" && currentTenant ? "info" : "neutral"}
+              >
+                {property.kind === "personal"
+                  ? "Owner-occupied"
+                  : tenantsQuery.isLoading
+                    ? "Checking occupancy…"
+                    : currentTenant
+                      ? "Rented out"
+                      : "Vacant"}
               </StatusBadge>
               {!editing && (
                 <EditButton

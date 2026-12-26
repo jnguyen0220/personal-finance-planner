@@ -408,6 +408,7 @@ export interface Provider {
   name: string;
   phone: string;
   homepage: string;
+  updated_at: string;
   created_at: string;
 }
 
@@ -416,6 +417,15 @@ export interface ProviderInput {
   name: string;
   phone?: string;
   homepage?: string;
+  updated_at?: string;
+}
+
+export interface ProviderFetchResult {
+  name: string | null;
+  phone: string | null;
+  kind: string | null;
+  homepage: string;
+  updated_at: string;
 }
 
 /// Turns a non-OK response into an Error carrying the backend's message.
@@ -636,9 +646,19 @@ export const api = {
 
   listProviders: (propertyId: string) =>
     request<Provider[]>(`/properties/${propertyId}/providers`),
+  fetchProviderMetadata: (homepage: string) =>
+    request<ProviderFetchResult>("/providers/fetch", {
+      method: "POST",
+      body: JSON.stringify({ homepage }),
+    }),
   createProvider: (propertyId: string, input: ProviderInput) =>
     request<Provider>(`/properties/${propertyId}/providers`, {
       method: "POST",
+      body: JSON.stringify(input),
+    }),
+  updateProvider: (id: string, input: ProviderInput) =>
+    request<Provider>(`/providers/${id}`, {
+      method: "PUT",
       body: JSON.stringify(input),
     }),
   deleteProvider: (id: string) =>

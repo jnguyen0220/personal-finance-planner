@@ -249,6 +249,7 @@ CREATE TABLE IF NOT EXISTS providers (
     name        TEXT NOT NULL,
     phone       TEXT NOT NULL DEFAULT '',
     homepage    TEXT NOT NULL DEFAULT '',
+    updated_at  TEXT NOT NULL DEFAULT '',
     created_at  TEXT NOT NULL
 );
 
@@ -574,6 +575,32 @@ async fn migrate(pool: &SqlitePool) -> Result<(), sqlx::Error> {
         "ALTER TABLE insurance_policies ADD COLUMN notify_days INTEGER NOT NULL DEFAULT 30",
     )
     .await?;
+    add_column_if_missing(
+        pool,
+        "providers",
+        "updated_at",
+        "ALTER TABLE providers ADD COLUMN updated_at TEXT NOT NULL DEFAULT ''",
+    )
+    .await?;
+    if column_exists(pool, "providers", "fetched_at").await? {
+        sqlx::query(
+            "UPDATE providers SET updated_at = CASE \
+             WHEN fetched_at IS NOT NULL AND fetched_at != '' THEN fetched_at \
+             ELSE created_at END \
+             WHERE updated_at = ''",
+        )
+        .execute(pool)
+        .await?;
+        sqlx::query("ALTER TABLE providers DROP COLUMN fetched_at")
+            .execute(pool)
+            .await?;
+    } else {
+        sqlx::query(
+            "UPDATE providers SET updated_at = created_at WHERE updated_at = ''",
+        )
+        .execute(pool)
+        .await?;
+    }
     // Idempotency key for automated messages; unique so a condition sends once.
     add_column_if_missing(
         pool,

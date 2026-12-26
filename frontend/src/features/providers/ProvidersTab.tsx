@@ -7,11 +7,13 @@ import {
   formatPhone,
   formatPhoneInput,
   optionListQueryOptions,
+  type Provider,
   type ProviderInput,
   type Tenant,
 } from "@/lib/api";
 import { Field } from "@/components/ui/Field";
 import { DeleteButton } from "@/components/ui/DeleteButton";
+import { EditButton } from "@/components/ui/EditButton";
 import { Modal } from "@/components/ui/Modal";
 
 export function ProvidersTab({
@@ -33,9 +35,12 @@ export function ProvidersTab({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [homepage, setHomepage] = useState("");
+  const [updatedAt, setUpdatedAt] = useState<string | null>(null);
+  const [fetching, setFetching] = useState(false);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Provider | null>(null);
 
   const [tenantId, setTenantId] = useState(currentTenants[0]?.id ?? "");
   const [sendMsg, setSendMsg] = useState<string | null>(null);
@@ -44,6 +49,49 @@ export function ProvidersTab({
     queryKey: ["providers", propertyId],
     queryFn: () => api.listProviders(propertyId),
   });
+
+  async function fetchProviderMetadata() {
+    if (!homepage.trim()) {
+      setErr("Enter a homepage before fetching provider details.");
+      return;
+    }
+    setErr(null);
+    setFetching(true);
+    try {
+      const result = await api.fetchProviderMetadata(homepage);
+      setHomepage(result.homepage);
+      if (result.name) setName(result.name);
+      if (result.phone) setPhone(formatPhoneInput(result.phone));
+      if (result.kind && kinds.includes(result.kind)) setKind(result.kind);
+      setUpdatedAt(result.updated_at);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setFetching(false);
+    }
+  }
+
+  function openAddProvider() {
+    setErr(null);
+    setKind(kinds[0] ?? "");
+    setName("");
+    setPhone("");
+    setHomepage("");
+    setUpdatedAt(null);
+    setEditing(null);
+    setAdding(true);
+  }
+
+  function openEditProvider(provider: Provider) {
+    setErr(null);
+    setKind(provider.kind);
+    setName(provider.name);
+    setPhone(provider.phone ? formatPhoneInput(provider.phone) : "");
+    setHomepage(provider.homepage);
+    setUpdatedAt(provider.updated_at || null);
+    setAdding(false);
+    setEditing(provider);
+  }
 
   async function addProvider(e: React.FormEvent) {
     e.preventDefault();
@@ -55,8 +103,26 @@ export function ProvidersTab({
       setName("");
       setPhone("");
       setHomepage("");
+      setUpdatedAt(null);
       await queryClient.invalidateQueries({ queryKey: ["providers", propertyId] });
       setAdding(false);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function updateProvider(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editing) return;
+    setErr(null);
+    setSaving(true);
+    try {
+      const input: ProviderInput = { kind: selectedKind, name, phone, homepage };
+      await api.updateProvider(editing.id, input);
+      await queryClient.invalidateQueries({ queryKey: ["providers", propertyId] });
+      setEditing(null);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -91,10 +157,7 @@ export function ProvidersTab({
         </div>
         <button
           type="button"
-          onClick={() => {
-            setErr(null);
-            setAdding(true);
-          }}
+          onClick={openAddProvider}
           className="btn-primary"
         >
           Add provider
@@ -151,6 +214,7 @@ export function ProvidersTab({
                 <th className="th">Provider</th>
                 <th className="th hidden md:table-cell">Phone</th>
                 <th className="th hidden lg:table-cell">Homepage</th>
+                <th className="th hidden xl:table-cell">Updated</th>
                 <th className="th" />
               </tr>
             </thead>
@@ -174,8 +238,18 @@ export function ProvidersTab({
                       "—"
                     )}
                   </td>
+                  <td className="td hidden whitespace-nowrap text-[var(--muted)] xl:table-cell">
+                    {p.updated_at ? new Date(p.updated_at).toLocaleDateString() : "—"}
+                  </td>
                   <td className="td text-right">
-                    <DeleteButton onDelete={() => removeProvider(p.id)} />
+                    <div className="flex items-center justify-end gap-1">
+                      <EditButton label="Edit utility provider" onEdit={() => openEditProvider(p)} />
+                      <DeleteButton
+                        label="Delete utility provider"
+                        confirmMessage="Delete this utility provider?"
+                        onDelete={() => removeProvider(p.id)}
+                      />
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -187,7 +261,7 @@ export function ProvidersTab({
       {adding && (
         <Modal
           title="Add utility provider"
-          description="Save service contact details for this property."
+          description="Enter a homepage to fill details automatically, then review the information before saving."
           onClose={() => setAdding(false)}
           onSubmit={addProvider}
           error={err}
@@ -196,6 +270,36 @@ export function ProvidersTab({
           size="wide"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">1. Find provider</p>
+              <Field label="Provider homepage">
+                <div className="flex gap-2">
+                  <input
+                    className="input w-full"
+                    placeholder="https://exampleutility.com"
+                    value={homepage}
+                    onChange={(e) => {
+                      setHomepage(e.target.value);
+                      setUpdatedAt(null);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={fetching || !homepage.trim()}
+                    onClick={fetchProviderMetadata}
+                    className="btn-secondary whitespace-nowrap"
+                  >
+                    {fetching ? "Fetching…" : "Fetch details"}
+                  </button>
+                </div>
+              </Field>
+              <p className="mt-1.5 text-xs text-[var(--muted)]">
+                Fetching checks the public website and fills the fields below. You can change every value.
+              </p>
+            </div>
+            <div className="sm:col-span-2 border-t border-[var(--border)] pt-4">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">2. Review details</p>
+            </div>
             <Field label="Utility">
               <select className="input w-full" value={selectedKind} onChange={(e) => setKind(e.target.value)}>
                 {kinds.map((k) => (
@@ -211,14 +315,80 @@ export function ProvidersTab({
             <Field label="Phone">
               <input className="input w-full" value={phone} onChange={(e) => setPhone(formatPhoneInput(e.target.value))} />
             </Field>
-            <Field label="Homepage">
-              <input
-                className="input w-full"
-                placeholder="https://…"
-                value={homepage}
-                onChange={(e) => setHomepage(e.target.value)}
-              />
+            {updatedAt && (
+              <Field label="Updated date">
+                <input
+                  className="input w-full"
+                  value={new Date(updatedAt).toLocaleDateString()}
+                  readOnly
+                />
+              </Field>
+            )}
+          </div>
+        </Modal>
+      )}
+      {editing && (
+        <Modal
+          title="Edit utility provider"
+          description="Update the provider's website and saved contact details."
+          onClose={() => setEditing(null)}
+          onSubmit={updateProvider}
+          error={err}
+          saving={saving}
+          submitLabel="Save changes"
+          size="wide"
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <Field label="Provider homepage">
+                <div className="flex gap-2">
+                  <input
+                    className="input w-full"
+                    placeholder="https://exampleutility.com"
+                    value={homepage}
+                    onChange={(e) => {
+                      setHomepage(e.target.value);
+                      setUpdatedAt(null);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={fetching || !homepage.trim()}
+                    onClick={fetchProviderMetadata}
+                    className="btn-secondary whitespace-nowrap"
+                  >
+                    {fetching ? "Fetching…" : "Refresh details"}
+                  </button>
+                </div>
+              </Field>
+            </div>
+            <div className="sm:col-span-2 border-t border-[var(--border)] pt-4">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Saved details</p>
+            </div>
+            <Field label="Utility">
+              <select className="input w-full" value={selectedKind} onChange={(e) => setKind(e.target.value)}>
+                {kinds.map((k) => (
+                  <option key={k} value={k}>
+                    {k[0].toUpperCase() + k.slice(1)}
+                  </option>
+                ))}
+              </select>
             </Field>
+            <Field label="Provider name">
+              <input className="input w-full" value={name} onChange={(e) => setName(e.target.value)} required />
+            </Field>
+            <Field label="Phone">
+              <input className="input w-full" value={phone} onChange={(e) => setPhone(formatPhoneInput(e.target.value))} />
+            </Field>
+            {updatedAt && (
+              <Field label="Updated date">
+                <input
+                  className="input w-full"
+                  value={new Date(updatedAt).toLocaleDateString()}
+                  readOnly
+                />
+              </Field>
+            )}
           </div>
         </Modal>
       )}

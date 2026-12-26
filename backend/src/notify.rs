@@ -4,9 +4,11 @@ use sqlx::SqlitePool;
 use uuid::Uuid;
 
 use crate::dates;
-use crate::handlers::properties::RENT_PAID_PREDICATE;
+use crate::error::AppResult;
+use crate::handlers::properties::current_tenant_outstanding_for;
 use crate::models::Notification;
 use crate::settings;
+use crate::state::AppState;
 
 /// A notification to persist. `dedup_key` keeps derived alerts idempotent, and
 /// `auto_resolve` lets reconciliation remove it once its condition clears.
@@ -81,8 +83,9 @@ pub async fn dismiss(pool: &SqlitePool, id: &str) -> Result<(), sqlx::Error> {
 /// holds (e.g. a renewed policy) are removed. Dismissals survive because
 /// existing rows are matched by `dedup_key`. Run by the daily scheduler and
 /// lazily on read.
-pub async fn reconcile(pool: &SqlitePool) -> Result<(), sqlx::Error> {
-    let derived = collect_derived(pool).await?;
+pub async fn reconcile(st: &AppState) -> AppResult<()> {
+    let pool = &st.pool;
+    let derived = collect_derived(st).await?;
     let keys: Vec<String> = derived.iter().filter_map(|n| n.dedup_key.clone()).collect();
 
     for n in derived {
@@ -111,11 +114,12 @@ pub async fn reconcile(pool: &SqlitePool) -> Result<(), sqlx::Error> {
 /// Registry of notification sources. To add a new time-derived notification
 /// (e.g. a tenant document expiring), write another `*_alerts` function and add
 /// it here — the rest of the pipeline needs no changes.
-async fn collect_derived(pool: &SqlitePool) -> Result<Vec<NewNotification>, sqlx::Error> {
+async fn collect_derived(st: &AppState) -> AppResult<Vec<NewNotification>> {
+    let pool = &st.pool;
     let mut out = Vec::new();
     out.extend(insurance_alerts(pool).await?);
     out.extend(lease_alerts(pool).await?);
-    out.extend(rent_alerts(pool).await?);
+    out.extend(rent_alerts(st).await?);
     Ok(out)
 }
 
@@ -330,21 +334,21 @@ struct RentDueRow {
     tenant_name: String,
     property_id: String,
     property_name: String,
-    monthly_rent: f64,
     rent_due_day: i64,
     start_date: Option<String>,
     end_date: Option<String>,
 }
 
-/// Alerts for current tenants whose rent for the current month is past its
-/// due day and still unpaid. Keyed per month so a fresh alert is raised each
-/// month and cleared once payment lands or the month rolls over.
-async fn rent_alerts(pool: &SqlitePool) -> Result<Vec<NewNotification>, sqlx::Error> {
+/// Alerts for current tenants with rent outstanding after this month's due day.
+/// Payments made early are included in the outstanding balance. Keyed per month
+/// so a fresh alert is raised each month and cleared once the balance is paid.
+async fn rent_alerts(st: &AppState) -> AppResult<Vec<NewNotification>> {
+    let pool = &st.pool;
     let rows = crate::db::fetch_all(
         pool,
         sqlx::query_as::<_, RentDueRow>(
             "SELECT l.id, l.tenant_id, trim(t.first_name || ' ' || t.last_name) AS tenant_name, \
-                    t.property_id, p.name AS property_name, l.monthly_rent, l.rent_due_day, \
+                    t.property_id, p.name AS property_name, l.rent_due_day, \
                     l.start_date, l.end_date \
              FROM leases l \
              JOIN tenants t ON t.id = l.tenant_id \
@@ -379,47 +383,32 @@ async fn rent_alerts(pool: &SqlitePool) -> Result<Vec<NewNotification>, sqlx::Er
         return Ok(Vec::new());
     }
 
-    // Rent credited toward the current month, per property.
     let month_prefix = dates::today().format("%Y-%m").to_string();
-    let paid_rows = crate::db::fetch_all(
-        pool,
-        sqlx::query_as::<_, (String, f64)>(&format!(
-            "SELECT t.property_id, CAST(COALESCE(SUM(t.amount), 0) AS REAL) \
-             FROM transactions t \
-             JOIN categories c ON c.id = t.category_id \
-             WHERE substr(t.date, 1, 7) = ? AND ({RENT_PAID_PREDICATE}) \
-             GROUP BY t.property_id"
-        ))
-        .bind(&month_prefix),
-    )
-    .await?;
-    let paid: HashMap<String, f64> = paid_rows.into_iter().collect();
-
     let today_day = dates::current_day_of_month();
-    Ok(active
-        .into_values()
-        .filter_map(|row| {
-            if today_day <= row.rent_due_day {
-                return None;
-            }
-            let paid_amt = paid.get(&row.property_id).copied().unwrap_or(0.0);
-            let remaining = row.monthly_rent - paid_amt;
-            if remaining <= 0.005 {
-                return None;
-            }
-            Some(NewNotification {
+    let year = dates::current_year();
+    let mut out = Vec::new();
+    for row in active.into_values() {
+        if today_day <= row.rent_due_day {
+            continue;
+        }
+        let balance = current_tenant_outstanding_for(st, &row.property_id, year)
+            .await?
+            .outstanding;
+        if balance > 0.005 {
+            out.push(NewNotification {
                 kind: "rent_overdue".into(),
                 severity: "warning".into(),
                 title: format!("Rent overdue — {}", row.tenant_name),
                 body: format!(
-                    "{}'s rent at {} was due on day {} and ${:.2} is still unpaid this month.",
-                    row.tenant_name, row.property_name, row.rent_due_day, remaining
+                    "{}'s rent at {} was due on day {} and ${:.2} remains outstanding.",
+                    row.tenant_name, row.property_name, row.rent_due_day, balance
                 ),
                 link: Some(format!("/properties/{}", row.property_id)),
                 property_id: Some(row.property_id),
                 dedup_key: Some(format!("rent_overdue:{}:{}", row.id, month_prefix)),
                 auto_resolve: true,
-            })
-        })
-        .collect())
+            });
+        }
+    }
+    Ok(out)
 }
