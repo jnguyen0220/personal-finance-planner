@@ -97,7 +97,7 @@ h1 {
 
   /* Responsive table shell: fills its container, only scrolls as a last resort. */
   .table-card {
-    @apply card overflow-hidden;
+    @apply overflow-hidden;
   }
 
   .table-scroll {

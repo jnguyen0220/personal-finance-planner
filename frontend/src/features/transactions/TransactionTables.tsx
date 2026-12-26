@@ -3,7 +3,7 @@
 import { api, formatCurrency, type CategoryInfo, type Transaction } from "@/lib/api";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { EditButton } from "@/components/ui/EditButton";
-import { childrenOf, configFor, FIELD_LABELS, type TxField } from "./categories";
+import { childrenOf, configFor, FIELD_LABELS, sectionFor, type TxField } from "./categories";
 
 // Column order for grouping-parent tabs, derived from the field vocabulary.
 const FIELD_ORDER = Object.keys(FIELD_LABELS) as TxField[];
@@ -109,13 +109,15 @@ export function CategoryTable({
   const fields = isGroup
     ? FIELD_ORDER.filter((f) => childrenOf(categories, category).some((c) => c.fields.includes(f)))
     : configFor(categories, category).fields;
+  const section = sectionFor(categories, category);
   return (
     <div className="table-card">
       <div className="table-scroll">
       <table className="data-table">
         <thead>
           <tr>
-            {isGroup && <th className="th">Type</th>}
+            {section && <th className="th">Section</th>}
+            {isGroup && <th className="th">Category</th>}
             {fields.map((f) => (
               <th key={f} className={`th ${f === "amount" ? "text-right" : ""} ${FIELD_HIDE[f] ?? ""}`}>
                 {FIELD_LABELS[f]}
@@ -127,6 +129,7 @@ export function CategoryTable({
         <tbody>
           {rows.map((t) => (
             <tr key={t.id}>
+              {section && <td className="td"><span className="badge bg-slate-100 capitalize text-slate-700">{section.label}</span></td>}
               {isGroup && <td className="td capitalize text-[var(--muted)]">{t.category_label}</td>}
               {fields.map((f) => txCell(f, t))}
               <RowActions transaction={t} onEdit={onEdit} onChange={onChange} />
@@ -143,10 +146,12 @@ export function AllTransactionsTable({
   rows,
   onEdit,
   onChange,
+  categories,
 }: {
   rows: Transaction[];
   onEdit: (t: Transaction) => void;
   onChange: () => Promise<void>;
+  categories: CategoryInfo[];
 }) {
   return (
     <div className="table-card">
@@ -155,7 +160,9 @@ export function AllTransactionsTable({
         <thead>
           <tr>
             <th className="th">Date</th>
+            <th className="th">Section</th>
             <th className="th">Category</th>
+            <th className="th">Tenant</th>
             <th className="th">Details</th>
             <th className="th text-right">Amount</th>
             <th className="th hidden sm:table-cell">Receipt</th>
@@ -167,9 +174,15 @@ export function AllTransactionsTable({
             <tr key={t.id}>
               <td className="td whitespace-nowrap">{t.date}</td>
               <td className="td">
+                <span className="badge bg-slate-100 capitalize text-slate-700">
+                  {sectionFor(categories, t.category_id)?.label ?? "—"}
+                </span>
+              </td>
+              <td className="td">
                 <span className="badge bg-slate-100 capitalize text-slate-700">{t.category_label}</span>
               </td>
-              <td className="td max-w-[14rem] truncate text-[var(--muted)]">{t.tenant_name || t.description || "—"}</td>
+              <td className="td text-[var(--muted)]">{t.tenant_name || "—"}</td>
+              <td className="td max-w-[14rem] truncate text-[var(--muted)]">{t.description || "—"}</td>
               {txCell("amount", t)}
               {txCell("receipt", t)}
               <RowActions transaction={t} onEdit={onEdit} onChange={onChange} />

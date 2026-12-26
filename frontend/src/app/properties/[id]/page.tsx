@@ -29,7 +29,7 @@ import {
   Stat,
 } from "@/features/properties/PropertySummary";
 
-type Tab = "overview" | "transactions" | "tenants" | "insurance" | "hoa" | "providers" | "messages";
+type Tab = "transactions" | "tenants" | "insurance" | "hoa" | "providers" | "messages";
 
 export default function PropertyDetail() {
   const params = useParams<{ id: string }>();
@@ -42,7 +42,7 @@ export default function PropertyDetail() {
       : undefined;
   const queryClient = useQueryClient();
 
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>("transactions");
   const [editing, setEditing] = useState(false);
   const [editingHoa, setEditingHoa] = useState(false);
   const [year, setYear] = useState<number | "all">(new Date().getFullYear());
@@ -88,7 +88,9 @@ export default function PropertyDetail() {
   const refresh = useCallback(async () => {
     await queryClient.invalidateQueries({
       predicate: (query) =>
-        query.queryKey[1] === id || query.queryKey[0] === "overview",
+        query.queryKey[1] === id ||
+        query.queryKey[0] === "overview" ||
+        query.queryKey[0] === "years",
     });
   }, [queryClient, id]);
 
@@ -132,8 +134,8 @@ export default function PropertyDetail() {
 
   const tabs: Tab[] =
     property.kind === "personal"
-      ? ["overview", "transactions", "insurance", "hoa", "providers"]
-      : ["overview", "transactions", "tenants", "insurance", "hoa", "providers", "messages"];
+      ? ["transactions", "insurance", "hoa", "providers"]
+      : ["transactions", "tenants", "insurance", "hoa", "providers", "messages"];
   const address = formatPropertyAddress(property);
 
   return (
@@ -218,93 +220,10 @@ export default function PropertyDetail() {
             onClick={() => setTab(t)}
             className={`tab whitespace-nowrap ${tab === t ? "tab-active" : ""}`}
           >
-            {t === "hoa" ? "HOA" : t === "overview" ? "Overview" : t[0].toUpperCase() + t.slice(1)}
+            {t === "hoa" ? "HOA" : t[0].toUpperCase() + t.slice(1)}
           </button>
         ))}
       </div>
-
-      {tab === "overview" && (
-        <div id="overview-panel" role="tabpanel" aria-labelledby="overview-tab" className="mt-4 space-y-4">
-          <section className="dashboard-section">
-            <div className="dashboard-section-header">
-              <div>
-                <h2 className="text-sm font-semibold text-[var(--foreground)]">Financial summary</h2>
-                <p className="mt-1 text-xs text-[var(--muted)]">
-                  {year === "all" ? "Across all recorded years" : `Recorded activity for ${year}`}
-                </p>
-              </div>
-              <label className="inline-flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-3 pr-1.5 text-xs font-semibold text-[var(--muted)] shadow-sm">
-                Year
-                <YearSelect
-                  value={year}
-                  options={yearOptions}
-                  onChange={setYear}
-                  className="input !rounded-lg !border-transparent !bg-[var(--surface-2)] !py-1.5 !font-semibold"
-                />
-              </label>
-            </div>
-            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3 sm:p-5">
-              <Stat label="Income" value={formatCurrency(summary.total_income)} tone="green" />
-              <Stat label="Expenses" value={formatCurrency(summary.total_expense)} tone="red" />
-              <Stat
-                label="Net cash flow"
-                value={formatCurrency(summary.total_income - summary.total_expense)}
-                tone={summary.total_income - summary.total_expense >= 0 ? "green" : "red"}
-              />
-            </div>
-          </section>
-
-          {property.kind === "rental" && outstanding && outstanding.outstanding > 0.005 && (
-            <OutstandingBanner data={outstanding} />
-          )}
-
-          <section aria-labelledby="quick-actions-heading" className="dashboard-section">
-            <div className="dashboard-section-header">
-              <div>
-                <h2 id="quick-actions-heading" className="text-sm font-semibold text-[var(--foreground)]">
-                  Quick actions
-                </h2>
-                <p className="mt-1 text-xs text-[var(--muted)]">
-                  Go straight to the task you need.
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 gap-px bg-[var(--border)] sm:grid-cols-2 lg:grid-cols-4">
-              <button type="button" onClick={() => setTab("transactions")} className="group bg-[var(--surface)] p-5 text-left transition hover:bg-[var(--surface-2)]">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Money</span>
-                <span className="mt-2 flex items-center justify-between text-sm font-semibold">
-                  Add or review transactions
-                  <span className="text-[var(--brand-contrast)] transition-transform group-hover:translate-x-1">→</span>
-                </span>
-              </button>
-              {property.kind === "rental" && (
-                <button type="button" onClick={() => setTab("tenants")} className="group bg-[var(--surface)] p-5 text-left transition hover:bg-[var(--surface-2)]">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">People</span>
-                  <span className="mt-2 flex items-center justify-between text-sm font-semibold">
-                    Manage tenants
-                    <span className="text-[var(--brand-contrast)] transition-transform group-hover:translate-x-1">→</span>
-                  </span>
-                </button>
-              )}
-              <button type="button" onClick={() => setTab("insurance")} className="group bg-[var(--surface)] p-5 text-left transition hover:bg-[var(--surface-2)]">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Coverage</span>
-                <span className="mt-2 flex items-center justify-between text-sm font-semibold">
-                  Review insurance
-                  <span className="text-[var(--brand-contrast)] transition-transform group-hover:translate-x-1">→</span>
-                </span>
-              </button>
-              <button type="button" onClick={() => setTab("providers")} className="group bg-[var(--surface)] p-5 text-left transition hover:bg-[var(--surface-2)]">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Services</span>
-                <span className="mt-2 flex items-center justify-between text-sm font-semibold">
-                  Find or manage providers
-                  <span className="text-[var(--brand-contrast)] transition-transform group-hover:translate-x-1">→</span>
-                </span>
-              </button>
-            </div>
-          </section>
-
-        </div>
-      )}
 
       {tab === "hoa" && (
         <section id="hoa-panel" role="tabpanel" aria-labelledby="hoa-tab" className="dashboard-section mt-4">
@@ -374,10 +293,38 @@ export default function PropertyDetail() {
       {tab === "transactions" && (
         <section id="transactions-panel" role="tabpanel" aria-labelledby="transactions-tab" className="dashboard-section mt-4">
           <div className="dashboard-section-header">
-            <h2 className="text-sm font-semibold text-[var(--foreground)]">Transactions</h2>
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--foreground)]">Transactions</h2>
+              <p className="mt-1 text-xs text-[var(--muted)]">
+                {year === "all" ? "Across all recorded years" : `Recorded activity for ${year}`}
+              </p>
+            </div>
+            <label className="inline-flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-3 pr-1.5 text-xs font-semibold text-[var(--muted)] shadow-sm">
+              Year
+              <YearSelect
+                value={year}
+                options={yearOptions}
+                onChange={setYear}
+                className="input !rounded-lg !border-transparent !bg-[var(--surface-2)] !py-1.5 !font-semibold"
+              />
+            </label>
           </div>
           <div className="space-y-4 p-4 sm:p-5">
-            <CategoryBreakdown items={breakdown} showIncome />
+            <div className="card overflow-hidden">
+              <div className="grid grid-cols-1 divide-y divide-[var(--border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+                <Stat label="Income" value={formatCurrency(summary.total_income)} tone="green" />
+                <Stat label="Expenses" value={formatCurrency(summary.total_expense)} tone="red" />
+                <Stat
+                  label="Net cash flow"
+                  value={formatCurrency(summary.total_income - summary.total_expense)}
+                  tone={summary.total_income - summary.total_expense >= 0 ? "green" : "red"}
+                />
+              </div>
+              {property.kind === "rental" && outstanding && outstanding.outstanding > 0.005 && (
+                <OutstandingBanner data={outstanding} />
+              )}
+              <CategoryBreakdown items={breakdown} showIncome />
+            </div>
             <TransactionsTab
               propertyId={id}
               categories={categories}
