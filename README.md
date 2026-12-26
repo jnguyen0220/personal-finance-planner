@@ -112,6 +112,10 @@ the changes in `db.rs` (schema + migrations) and [backend/src/models.rs](backend
 
 Handled by the dev container: Rust toolchain and Node.js LTS.
 
+The dev container mounts your host `~/.ssh` directory at
+`/home/vscode/.ssh`, so Git can use your SSH keys and configuration. Ensure
+`~/.ssh` exists on the host, then rebuild or reopen the dev container.
+
 ## Backend (Rust, port 8080)
 
 ```bash
