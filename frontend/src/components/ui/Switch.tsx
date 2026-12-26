@@ -26,7 +26,7 @@ export function Switch({
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
-      <span className="absolute inset-0 rounded-full bg-[var(--border)] transition peer-checked:bg-indigo-600" />
+      <span className="absolute inset-0 rounded-full bg-[var(--border)] transition peer-checked:bg-[var(--brand-deep)]" />
       <span
         className={`absolute left-0.5 rounded-full bg-white shadow transition ${s.knob}`}
       />

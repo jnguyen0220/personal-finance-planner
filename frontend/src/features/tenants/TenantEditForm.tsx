@@ -81,7 +81,7 @@ export function TenantEditForm({
         </header>
 
         <div className="px-6 pt-4">
-          <div className="flex gap-1 border-b border-[var(--border)]">
+          <div className="segmented-control" role="tablist" aria-label="Tenant edit sections">
             <button
               type="button"
               onClick={() => setTab("contact")}
@@ -124,11 +124,14 @@ export function TenantEditForm({
                 <label className="flex h-[38px] cursor-pointer items-center gap-3">
                   <Switch checked={isCurrent} onChange={setIsCurrent} />
                   <span className="text-sm text-[var(--muted)]">
-                    {isCurrent ? "Currently occupying" : "Not current"}
+                    {isCurrent ? "Currently occupying" : "Moved out"}
                   </span>
                 </label>
               </Field>
             </div>
+            <p className="text-xs text-[var(--muted)]">
+              Marking a tenant as moved out ends open leases today. Past unpaid rent remains in the property&apos;s balance.
+            </p>
             <Field label="Notes">
               <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
             </Field>

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, type MessageTemplate } from "@/lib/api";
 import { renderTemplate } from "@/lib/templates";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 
 // Stand-in values so the operator can see how a template reads once filled in.
 const SAMPLE: Record<string, string> = {
@@ -73,7 +74,7 @@ export function MessageTemplates() {
 
   return (
     <div className="space-y-5">
-      <div className="flex gap-2 border-b border-[var(--border)]">
+      <div className="segmented-control" role="tablist" aria-label="Message template groups">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -152,19 +153,13 @@ function TemplateCard({
         <div>
           <div className="flex items-center gap-2">
             <h3 className="font-semibold tracking-tight">{template.label}</h3>
-            <span
-              className={`badge ${
-                template.is_custom
-                  ? "bg-indigo-100 text-indigo-700"
-                  : "bg-slate-100 text-slate-600"
-              }`}
-            >
+            <StatusBadge tone={template.is_custom ? "info" : "neutral"}>
               {template.is_custom ? "Customized" : "Default"}
-            </span>
+            </StatusBadge>
           </div>
           <p className="mt-0.5 text-sm text-[var(--muted)]">{template.description}</p>
         </div>
-        {saved && <span className="badge bg-emerald-100 text-emerald-700">Saved</span>}
+        {saved && <StatusBadge tone="success">Saved</StatusBadge>}
       </div>
 
       <div className="mt-4">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { formatCurrency, type CategoryTotal, type OutstandingBalance, type PropertyKind } from "@/lib/api";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 
 /// Outlined home (personal) or building (rental) glyph for a property kind.
 export function PropertyIcon({ kind }: { kind: PropertyKind }) {
@@ -35,11 +36,9 @@ export function PropertyIcon({ kind }: { kind: PropertyKind }) {
 }
 
 export function BackLink({ kind }: { kind?: PropertyKind }) {
-  const label =
-    kind === "personal" ? "Personal" : kind === "rental" ? "Rentals" : "All properties";
   return (
     <Link href={kind ? `/?type=${kind}` : "/"} className="link-action inline-flex items-center gap-1">
-      ← {label}
+      ← Back to properties
     </Link>
   );
 }
@@ -73,7 +72,7 @@ export function OutstandingBanner({ data }: { data: OutstandingBalance }) {
     <div className="card border-amber-300/70 bg-amber-50/70 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <span className="badge bg-amber-200 text-amber-900">Outstanding</span>
+          <StatusBadge tone="warning">Outstanding</StatusBadge>
           <span className="text-sm font-semibold text-amber-900">
             Rent owed: {formatCurrency(data.outstanding)}
           </span>

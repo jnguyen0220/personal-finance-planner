@@ -328,8 +328,8 @@ export default function AdminPage() {
   const [tab, setTab] = useState<TabId>("general");
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-8">
-      <div className="mb-6">
+    <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:py-10">
+      <div className="mb-8">
         <div className="flex items-center gap-2 text-sm text-[var(--muted)]">
           <Link href="/" className="transition hover:text-[var(--foreground)]">
             Portfolio
@@ -337,7 +337,10 @@ export default function AdminPage() {
           <span>/</span>
           <span>Admin</span>
         </div>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight">Admin</h1>
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-700">
+          Workspace
+        </p>
+        <h1 className="text-4xl leading-none">Administration</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           Manage messaging, reference data, and the dropdowns and categories used throughout the app.
         </p>
@@ -347,17 +350,13 @@ export default function AdminPage() {
         <SignatureSettings />
       </div>
 
-      <nav className="mb-6 flex flex-wrap gap-1 border-b border-[var(--border)]">
+      <nav className="segmented-control mb-6" aria-label="Administration sections">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => setTab(t.id)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition ${
-              tab === t.id
-                ? "border-indigo-600 text-[var(--foreground)]"
-                : "border-transparent text-[var(--muted)] hover:text-[var(--foreground)]"
-            }`}
+            className={`segmented-tab ${tab === t.id ? "segmented-tab-active" : ""}`}
           >
             {t.label}
           </button>

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { api, formatCurrency, formatPhone, formatPhoneInput, latestLease, tenantName, type OutstandingBalance, type Tenant } from "@/lib/api";
 import { Field } from "@/components/ui/Field";
+import { Modal } from "@/components/ui/Modal";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { Switch } from "@/components/ui/Switch";
 import { DeleteButton } from "@/components/ui/DeleteButton";
 import { EditButton } from "@/components/ui/EditButton";
@@ -27,6 +29,7 @@ export function TenantsTab({
   const [licenseFile, setLicenseFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Tenant | null>(null);
 
   async function submit(e: React.FormEvent) {
@@ -55,6 +58,7 @@ export function TenantsTab({
       const input = document.getElementById("new-tenant-license") as HTMLInputElement | null;
       if (input) input.value = "";
       await onChange();
+      setAdding(false);
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -64,45 +68,23 @@ export function TenantsTab({
 
   return (
     <div>
-      <form onSubmit={submit} className="mb-6 card p-5">
-        {err && <p className="mb-3 text-sm text-red-700">{err}</p>}
-        <div className="flex flex-wrap items-end gap-3">
-          <Field label="First name">
-            <input className="input" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
-          </Field>
-          <Field label="Last name">
-            <input className="input" value={lastName} onChange={(e) => setLastName(e.target.value)} />
-          </Field>
-          <Field label="Email">
-            <input className="input" value={email} onChange={(e) => setEmail(e.target.value)} />
-          </Field>
-          <Field label="Phone">
-            <input className="input" value={phone} onChange={(e) => setPhone(formatPhoneInput(e.target.value))} />
-          </Field>
-          <label className="flex items-center gap-2 pb-2 text-sm">
-            <Switch checked={isCurrent} onChange={setIsCurrent} />
-            Current tenant
-          </label>
-          <Field label="Driver's license">
-            <input
-              id="new-tenant-license"
-              type="file"
-              accept="image/*,application/pdf"
-              className="text-sm text-[var(--muted)] file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100"
-              onChange={(e) => setLicenseFile(e.target.files?.[0] ?? null)}
-            />
-          </Field>
-          <button type="submit" disabled={saving} className="btn-primary">
-            {saving ? "Saving…" : "Add tenant"}
-          </button>
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">Tenants</h2>
+          <p className="mt-0.5 text-sm text-[var(--muted)]">Manage occupants and lease history.</p>
         </div>
-        <p className="mt-3 text-xs text-[var(--muted)]">
-          Add lease terms and rent from the tenant&apos;s Edit dialog.
-        </p>
-      </form>
+        <button type="button" onClick={() => { setErr(null); setAdding(true); }} className="btn-primary">
+          Add tenant
+        </button>
+      </div>
 
       {tenants.length === 0 ? (
-        <p className="card px-4 py-8 text-center text-sm text-[var(--muted)]">No tenants yet.</p>
+        <div className="card flex flex-col items-center justify-center px-6 py-10 text-center">
+          <p className="text-sm font-medium">No tenants yet</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Add a tenant to keep contact details and lease history together.
+          </p>
+        </div>
       ) : (
         <div className="table-card">
           <div className="table-scroll">
@@ -125,13 +107,11 @@ export function TenantsTab({
                     <td className="td">
                       <span className="flex items-center gap-2 whitespace-nowrap font-semibold">
                         {tenantName(t)}
-                        {t.is_current && (
-                          <span className="badge bg-indigo-100 text-indigo-800">Current</span>
-                        )}
+                        {t.is_current && <StatusBadge tone="info">Current</StatusBadge>}
                         {t.is_current && outstanding && outstanding.outstanding > 0.005 && (
-                          <span className="badge bg-amber-100 text-amber-800">
+                          <StatusBadge tone="warning">
                             Owes {formatCurrency(outstanding.outstanding)}
-                          </span>
+                          </StatusBadge>
                         )}
                       </span>
                     </td>
@@ -167,6 +147,50 @@ export function TenantsTab({
           </table>
           </div>
         </div>
+      )}
+
+      {adding && (
+        <Modal
+          title="Add tenant"
+          description="Add the occupant’s contact details. Lease terms can be added afterward."
+          onClose={() => setAdding(false)}
+          onSubmit={submit}
+          error={err}
+          saving={saving}
+          submitLabel="Add tenant"
+          size="wide"
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="First name">
+              <input className="input w-full" value={firstName} onChange={(e) => setFirstName(e.target.value)} required />
+            </Field>
+            <Field label="Last name">
+              <input className="input w-full" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+            </Field>
+            <Field label="Email">
+              <input className="input w-full" value={email} onChange={(e) => setEmail(e.target.value)} />
+            </Field>
+            <Field label="Phone">
+              <input className="input w-full" value={phone} onChange={(e) => setPhone(formatPhoneInput(e.target.value))} />
+            </Field>
+            <div>
+              <span className="label">Occupancy</span>
+              <label className="flex h-[38px] items-center gap-2 text-sm">
+                <Switch checked={isCurrent} onChange={setIsCurrent} />
+                Current tenant
+              </label>
+            </div>
+            <Field label="Driver's license">
+              <input
+                id="new-tenant-license"
+                type="file"
+                accept="image/*,application/pdf"
+                className="input w-full"
+                onChange={(e) => setLicenseFile(e.target.files?.[0] ?? null)}
+              />
+            </Field>
+          </div>
+        </Modal>
       )}
 
       {editing && (

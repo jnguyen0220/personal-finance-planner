@@ -53,7 +53,8 @@ pub async fn list(
 async fn get_one(st: &AppState, id: &str) -> AppResult<TenantWithLeases> {
     let tenant = crate::db::fetch_optional(
         &st.pool,
-        sqlx::query_as::<_, Tenant>(&format!("SELECT {COLUMNS} FROM tenants WHERE id = ?")).bind(id),
+        sqlx::query_as::<_, Tenant>(&format!("SELECT {COLUMNS} FROM tenants WHERE id = ?"))
+            .bind(id),
     )
     .await?
     .ok_or(AppError::NotFound)?;
@@ -81,8 +82,9 @@ pub async fn create(
     }
     let id = Uuid::new_v4().to_string();
     let now = chrono::Utc::now().to_rfc3339();
+    let mut tx = st.pool.begin().await?;
     crate::db::execute(
-        &st.pool,
+        &mut *tx,
         sqlx::query(
             "INSERT INTO tenants (id, property_id, first_name, last_name, email, phone, is_current, notes, driver_license_id, created_at) \
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -100,8 +102,9 @@ pub async fn create(
     )
     .await?;
     if input.is_current {
-        clear_other_current(&st, &property_id, &id).await?;
+        clear_other_current(&mut tx, &property_id, &id).await?;
     }
+    tx.commit().await?;
     Ok(Json(get_one(&st, &id).await?))
 }
 
@@ -119,8 +122,16 @@ pub async fn update(
     )
     .await?
     .flatten();
-    let affected = crate::db::execute(
+    let property_id = crate::db::scalar_optional(
         &st.pool,
+        sqlx::query_scalar::<_, String>("SELECT property_id FROM tenants WHERE id = ?").bind(&id),
+    )
+    .await?
+    .ok_or(AppError::NotFound)?;
+    let today = crate::dates::today().format("%Y-%m-%d").to_string();
+    let mut tx = st.pool.begin().await?;
+    let affected = crate::db::execute(
+        &mut *tx,
         sqlx::query(
             "UPDATE tenants SET first_name = ?, last_name = ?, email = ?, phone = ?, is_current = ?, notes = ?, driver_license_id = ? WHERE id = ?",
         )
@@ -136,6 +147,21 @@ pub async fn update(
     .await?
     .rows_affected();
     ensure_found(affected)?;
+    if input.is_current {
+        clear_other_current(&mut tx, &property_id, &id).await?;
+    } else {
+        crate::db::execute(
+            &mut *tx,
+            sqlx::query(
+                "UPDATE leases SET end_date = ? WHERE tenant_id = ? AND (end_date IS NULL OR end_date > ?)",
+            )
+            .bind(&today)
+            .bind(&id)
+            .bind(&today),
+        )
+        .await?;
+    }
+    tx.commit().await?;
     // Drop the previous document once it's no longer referenced.
     if let Some(old) = old_license {
         if input.driver_license_id.as_deref() != Some(old.as_str()) {
@@ -143,16 +169,31 @@ pub async fn update(
         }
     }
     let row = get_one(&st, &id).await?;
-    if row.tenant.is_current {
-        clear_other_current(&st, &row.tenant.property_id, &id).await?;
-    }
     Ok(Json(row))
 }
 
-/// Ensures only one tenant per property is flagged as current.
-async fn clear_other_current(st: &AppState, property_id: &str, keep_id: &str) -> AppResult<()> {
+/// Ends any open lease before clearing the previous current tenant.
+async fn clear_other_current(
+    tx: &mut sqlx::Transaction<'_, sqlx::Sqlite>,
+    property_id: &str,
+    keep_id: &str,
+) -> AppResult<()> {
+    let today = crate::dates::today().format("%Y-%m-%d").to_string();
     crate::db::execute(
-        &st.pool,
+        &mut **tx,
+        sqlx::query(
+            "UPDATE leases SET end_date = ? \
+             WHERE tenant_id IN (SELECT id FROM tenants WHERE property_id = ? AND is_current = 1 AND id != ?) \
+               AND (end_date IS NULL OR end_date > ?)",
+        )
+        .bind(&today)
+        .bind(property_id)
+        .bind(keep_id)
+        .bind(&today),
+    )
+    .await?;
+    crate::db::execute(
+        &mut **tx,
         sqlx::query("UPDATE tenants SET is_current = 0 WHERE property_id = ? AND id != ?")
             .bind(property_id)
             .bind(keep_id),

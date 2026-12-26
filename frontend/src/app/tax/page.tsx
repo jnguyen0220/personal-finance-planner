@@ -66,8 +66,8 @@ export default function TaxReportPage() {
   const properties = data?.properties ?? [];
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8 print:py-0">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10 print:py-0">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-sm text-[var(--muted)] print:hidden">
             <Link href="/" className="transition hover:text-[var(--foreground)]">
@@ -76,7 +76,10 @@ export default function TaxReportPage() {
             <span>/</span>
             <span>Tax report</span>
           </div>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight">Year-end tax report</h1>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-700 print:hidden">
+            Reporting
+          </p>
+          <h1 className="text-4xl leading-none">Year-end tax report</h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Rental income and expenses by category for {year}, ready for filing.
           </p>

@@ -17,7 +17,9 @@ import { InsuranceTab } from "@/features/insurance/InsuranceTab";
 import { MessagesTab } from "@/features/messages/MessagesTab";
 import { ProvidersTab } from "@/features/providers/ProvidersTab";
 import { PropertyEditForm } from "@/features/properties/PropertyEditForm";
+import { HoaEditForm } from "@/features/properties/HoaEditForm";
 import { EditButton } from "@/components/ui/EditButton";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { YearSelect } from "@/components/ui/YearSelect";
 import {
   BackLink,
@@ -27,15 +29,16 @@ import {
   Stat,
 } from "@/features/properties/PropertySummary";
 
-type Tab = "transactions" | "tenants" | "insurance" | "providers" | "messages";
+type Tab = "overview" | "transactions" | "tenants" | "insurance" | "hoa" | "providers" | "messages";
 
 export default function PropertyDetail() {
   const params = useParams<{ id: string }>();
   const id = params.id;
   const queryClient = useQueryClient();
 
-  const [tab, setTab] = useState<Tab>("transactions");
+  const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
+  const [editingHoa, setEditingHoa] = useState(false);
   const [year, setYear] = useState<number | "all">(new Date().getFullYear());
 
   const propertyQuery = useQuery({ queryKey: ["property", id], queryFn: () => api.getProperty(id) });
@@ -97,7 +100,7 @@ export default function PropertyDetail() {
 
   if (error) {
     return (
-      <main className="mx-auto max-w-5xl px-6 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <BackLink />
         <p className="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-2.5 text-sm text-red-700">
           {(error as Error).message}
@@ -108,7 +111,7 @@ export default function PropertyDetail() {
 
   if (!property || !summary) {
     return (
-      <main className="mx-auto max-w-5xl px-6 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <BackLink />
         <div className="mt-4 grid grid-cols-3 gap-4">
           {[0, 1, 2].map((i) => (
@@ -121,158 +124,277 @@ export default function PropertyDetail() {
 
   const tabs: Tab[] =
     property.kind === "personal"
-      ? ["transactions", "insurance", "providers"]
-      : ["transactions", "tenants", "insurance", "providers", "messages"];
+      ? ["overview", "transactions", "insurance", "hoa", "providers"]
+      : ["overview", "transactions", "tenants", "insurance", "hoa", "providers", "messages"];
   const address = formatPropertyAddress(property);
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-8">
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
       <BackLink kind={property.kind} />
       <div className="mt-4 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-        <div className="flex min-w-0 items-center gap-4">
-          <span
-            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl p-2.5 ${
-              property.kind === "personal"
-                ? "bg-violet-50 text-violet-600"
-                : "bg-indigo-50 text-indigo-600"
-            }`}
-          >
-            <PropertyIcon kind={property.kind} />
-          </span>
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold tracking-tight">{property.name}</h1>
-            {address && (
-              <p className="mt-1.5 text-sm font-medium text-[var(--muted)]">{address}</p>
-            )}
+        <div className="relative isolate overflow-hidden rounded-2xl bg-[var(--brand-deep)] p-5 text-white shadow-lg shadow-slate-950/10 sm:p-7">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-32 -z-10 h-72 w-72 rounded-full border border-white/10" />
+          <div aria-hidden="true" className="pointer-events-none absolute -right-2 -top-20 -z-10 h-52 w-52 rounded-full border border-white/10" />
+          <div className="flex flex-wrap items-center justify-between gap-5">
+            <div className="flex min-w-0 items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/10 p-3 text-white">
+                <PropertyIcon kind={property.kind} />
+              </span>
+              <div className="min-w-0">
+                <p className="mb-1 text-xs font-semibold uppercase tracking-[0.18em] text-white/60">
+                  Property
+                </p>
+                <h1 className="truncate text-3xl text-white">{property.name}</h1>
+                {address && <p className="mt-1.5 text-sm text-white/70">{address}</p>}
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-3">
+              <StatusBadge tone={property.kind === "personal" ? "neutral" : "info"}>
+                {property.kind === "personal" ? "Owner-occupied" : "Rented out"}
+              </StatusBadge>
+              {!editing && (
+                <EditButton
+                  variant="inverse"
+                  label="Edit property"
+                  onEdit={() => setEditing(true)}
+                />
+              )}
+            </div>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <span
-            className={`badge ${
-              property.kind === "personal"
-                ? "bg-violet-100 text-violet-700"
-                : "bg-indigo-100 text-indigo-700"
-            }`}
-          >
-            {property.kind === "personal" ? "Personal" : "Rental"}
-          </span>
-          <EditButton label="Edit property" onEdit={() => setEditing(true)} />
-        </div>
-      </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-[var(--muted)]">
-          {year === "all" ? "All years" : year} summary
-        </h2>
-        <YearSelect value={year} options={yearOptions} onChange={setYear} />
-      </div>
-
-      {property.kind !== "personal" && (
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Stat label="Income" value={formatCurrency(summary.total_income)} tone="green" />
-          <Stat label="Expense" value={formatCurrency(summary.total_expense)} tone="red" />
-          <Stat
-            label="Net"
-            value={formatCurrency(summary.total_income - summary.total_expense)}
-            tone={summary.total_income - summary.total_expense >= 0 ? "green" : "red"}
-          />
-          {(() => {
-            const net = summary.total_income - summary.total_expense;
-            const gainPct = summary.total_expense > 0 ? (net / summary.total_expense) * 100 : null;
-            return (
-              <Stat
-                label="Percent gain"
-                value={gainPct === null ? "—" : `${gainPct >= 0 ? "+" : ""}${gainPct.toFixed(1)}%`}
-                tone={gainPct !== null && gainPct < 0 ? "red" : "green"}
-              />
-            );
-          })()}
-        </div>
-      )}
-
-      {property.kind === "rental" && outstanding && outstanding.outstanding > 0.005 && (
-        <OutstandingBanner data={outstanding} />
-      )}
-
-      <CategoryBreakdown items={breakdown} showIncome={property.kind !== "personal"} />
-
-      {(property.hoa_name || property.hoa_phone || property.hoa_email || property.hoa_webpage) && (
-        <div className="card p-4">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">
-            Homeowners association
-          </p>
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
-            {property.hoa_name && <span className="font-medium">{property.hoa_name}</span>}
-            {property.hoa_phone && (
-              <a href={`tel:${property.hoa_phone}`} className="text-indigo-600 hover:underline">
-                {formatPhone(property.hoa_phone)}
-              </a>
-            )}
-            {property.hoa_email && (
-              <a href={`mailto:${property.hoa_email}`} className="text-indigo-600 hover:underline">
-                {property.hoa_email}
-              </a>
-            )}
-            {property.hoa_webpage && (
-              <a
-                href={property.hoa_webpage}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-indigo-600 hover:underline"
-              >
-                {property.hoa_webpage}
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-
-      <div className="flex gap-1 border-b border-[var(--border)]">
-        {tabs.map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            className={`tab ${tab === t ? "tab-active" : ""}`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
-
-      {tab === "transactions" && (
-        <TransactionsTab
-          propertyId={id}
-          categories={categories}
-          tenants={tenants}
-          transactions={filteredTransactions}
-          onChange={refresh}
-        />
-      )}
-      {tab === "tenants" && (
-        <TenantsTab propertyId={id} tenants={tenants} outstanding={outstanding} onChange={refresh} />
-      )}
-      {tab === "insurance" && (
-        <InsuranceTab propertyId={id} policies={policies} onChange={refresh} />
-      )}
-      {tab === "messages" && (
-        <MessagesTab propertyId={id} tenants={tenants} />
-      )}
-      {tab === "providers" && (
-        <ProvidersTab propertyId={id} tenants={tenants} propertyKind={property.kind} />
-      )}
-      </div>
-
-      {editing && (
+      {editing ? (
         <PropertyEditForm
           property={property}
           onClose={() => setEditing(false)}
           onSaved={async () => {
-            setEditing(false);
             await refresh();
+            setEditing(false);
           }}
         />
+      ) : (
+      <>
+      <div
+        role="tablist"
+        aria-label="Property sections"
+        className="segmented-control w-fit"
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          const currentIndex = tabs.indexOf(tab);
+          const nextIndex =
+            (currentIndex + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+          const nextTab = tabs[nextIndex];
+          setTab(nextTab);
+          event.currentTarget.querySelector<HTMLButtonElement>(`[data-tab="${nextTab}"]`)?.focus();
+        }}
+      >
+        {tabs.map((t) => (
+          <button
+            key={t}
+            id={`${t}-tab`}
+            data-tab={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
+            aria-controls={`${t}-panel`}
+            tabIndex={tab === t ? 0 : -1}
+            onClick={() => setTab(t)}
+            className={`tab whitespace-nowrap ${tab === t ? "tab-active" : ""}`}
+          >
+            {t === "hoa" ? "HOA" : t === "overview" ? "Overview" : t[0].toUpperCase() + t.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      {tab === "overview" && (
+        <div id="overview-panel" role="tabpanel" aria-labelledby="overview-tab" className="mt-4 space-y-4">
+          <section className="dashboard-section">
+            <div className="dashboard-section-header">
+              <div>
+                <h2 className="text-sm font-semibold text-[var(--foreground)]">Financial summary</h2>
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  {year === "all" ? "Across all recorded years" : `Recorded activity for ${year}`}
+                </p>
+              </div>
+              <label className="inline-flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-3 pr-1.5 text-xs font-semibold text-[var(--muted)] shadow-sm">
+                Year
+                <YearSelect
+                  value={year}
+                  options={yearOptions}
+                  onChange={setYear}
+                  className="input !rounded-lg !border-transparent !bg-[var(--surface-2)] !py-1.5 !font-semibold"
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3 sm:p-5">
+              <Stat label="Income" value={formatCurrency(summary.total_income)} tone="green" />
+              <Stat label="Expenses" value={formatCurrency(summary.total_expense)} tone="red" />
+              <Stat
+                label="Net cash flow"
+                value={formatCurrency(summary.total_income - summary.total_expense)}
+                tone={summary.total_income - summary.total_expense >= 0 ? "green" : "red"}
+              />
+            </div>
+          </section>
+
+          {property.kind === "rental" && outstanding && outstanding.outstanding > 0.005 && (
+            <OutstandingBanner data={outstanding} />
+          )}
+
+          <section aria-labelledby="quick-actions-heading" className="dashboard-section">
+            <div className="dashboard-section-header">
+              <div>
+                <h2 id="quick-actions-heading" className="text-sm font-semibold text-[var(--foreground)]">
+                  Quick actions
+                </h2>
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  Go straight to the task you need.
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-px bg-[var(--border)] sm:grid-cols-2 lg:grid-cols-4">
+              <button type="button" onClick={() => setTab("transactions")} className="group bg-[var(--surface)] p-5 text-left transition hover:bg-[var(--surface-2)]">
+                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Money</span>
+                <span className="mt-2 flex items-center justify-between text-sm font-semibold">
+                  Add or review transactions
+                  <span className="text-[var(--brand-contrast)] transition-transform group-hover:translate-x-1">→</span>
+                </span>
+              </button>
+              {property.kind === "rental" && (
+                <button type="button" onClick={() => setTab("tenants")} className="group bg-[var(--surface)] p-5 text-left transition hover:bg-[var(--surface-2)]">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">People</span>
+                  <span className="mt-2 flex items-center justify-between text-sm font-semibold">
+                    Manage tenants
+                    <span className="text-[var(--brand-contrast)] transition-transform group-hover:translate-x-1">→</span>
+                  </span>
+                </button>
+              )}
+              <button type="button" onClick={() => setTab("insurance")} className="group bg-[var(--surface)] p-5 text-left transition hover:bg-[var(--surface-2)]">
+                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Coverage</span>
+                <span className="mt-2 flex items-center justify-between text-sm font-semibold">
+                  Review insurance
+                  <span className="text-[var(--brand-contrast)] transition-transform group-hover:translate-x-1">→</span>
+                </span>
+              </button>
+              <button type="button" onClick={() => setTab("providers")} className="group bg-[var(--surface)] p-5 text-left transition hover:bg-[var(--surface-2)]">
+                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Services</span>
+                <span className="mt-2 flex items-center justify-between text-sm font-semibold">
+                  Find or manage providers
+                  <span className="text-[var(--brand-contrast)] transition-transform group-hover:translate-x-1">→</span>
+                </span>
+              </button>
+            </div>
+          </section>
+
+        </div>
       )}
+
+      {tab === "hoa" && (
+        <section id="hoa-panel" role="tabpanel" aria-labelledby="hoa-tab" className="dashboard-section mt-4">
+          <div className="dashboard-section-header">
+            <div>
+              <h2 className="text-sm font-semibold text-[var(--foreground)]">Homeowners association</h2>
+              <p className="mt-1 text-xs text-[var(--muted)]">Association contact details for this property.</p>
+            </div>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setEditingHoa((value) => !value)}
+            >
+              {editingHoa ? "Cancel editing" : "Edit HOA details"}
+            </button>
+          </div>
+          {editingHoa ? (
+            <HoaEditForm
+              property={property}
+              onClose={() => setEditingHoa(false)}
+              onSaved={async () => {
+                await refresh();
+                setEditingHoa(false);
+              }}
+            />
+          ) : property.hoa_name || property.hoa_phone || property.hoa_email || property.hoa_webpage ? (
+            <dl className="grid gap-4 p-5 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Association</dt>
+                <dd className="mt-1 text-sm font-medium">{property.hoa_name || "Not recorded"}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Phone</dt>
+                <dd className="mt-1 text-sm">
+                  {property.hoa_phone ? (
+                    <a href={`tel:${property.hoa_phone}`} className="link-action">{formatPhone(property.hoa_phone)}</a>
+                  ) : "Not recorded"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Email</dt>
+                <dd className="mt-1 text-sm">
+                  {property.hoa_email ? (
+                    <a href={`mailto:${property.hoa_email}`} className="link-action">{property.hoa_email}</a>
+                  ) : "Not recorded"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--muted)]">Website</dt>
+                <dd className="mt-1 break-all text-sm">
+                  {property.hoa_webpage ? (
+                    <a href={property.hoa_webpage} target="_blank" rel="noopener noreferrer" className="link-action">
+                      {property.hoa_webpage}
+                    </a>
+                  ) : "Not recorded"}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <div className="p-8 text-center">
+              <p className="text-sm text-[var(--muted)]">No HOA contact details have been added yet.</p>
+            </div>
+          )}
+        </section>
+      )}
+
+      {tab === "transactions" && (
+        <section id="transactions-panel" role="tabpanel" aria-labelledby="transactions-tab" className="dashboard-section mt-4">
+          <div className="dashboard-section-header">
+            <h2 className="text-sm font-semibold text-[var(--foreground)]">Transactions</h2>
+          </div>
+          <div className="space-y-4 p-4 sm:p-5">
+            <CategoryBreakdown items={breakdown} showIncome />
+            <TransactionsTab
+              propertyId={id}
+              categories={categories}
+              tenants={tenants}
+              transactions={filteredTransactions}
+              onChange={refresh}
+            />
+          </div>
+        </section>
+      )}
+      {tab === "tenants" && (
+        <div id="tenants-panel" role="tabpanel" aria-labelledby="tenants-tab" className="mt-4">
+          <TenantsTab propertyId={id} tenants={tenants} outstanding={outstanding} onChange={refresh} />
+        </div>
+      )}
+      {tab === "insurance" && (
+        <div id="insurance-panel" role="tabpanel" aria-labelledby="insurance-tab" className="mt-4">
+          <InsuranceTab propertyId={id} policies={policies} onChange={refresh} />
+        </div>
+      )}
+      {tab === "messages" && (
+        <div id="messages-panel" role="tabpanel" aria-labelledby="messages-tab" className="mt-4">
+          <MessagesTab propertyId={id} tenants={tenants} />
+        </div>
+      )}
+      {tab === "providers" && (
+        <div id="providers-panel" role="tabpanel" aria-labelledby="providers-tab" className="mt-4">
+          <ProvidersTab propertyId={id} tenants={tenants} propertyKind={property.kind} />
+        </div>
+      )}
+      </>
+      )}
+      </div>
     </main>
   );
 }
