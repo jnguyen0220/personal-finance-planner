@@ -218,6 +218,7 @@ export interface OutstandingBalance {
   monthly_rent: number;
   expected: number;
   paid: number;
+  unpaid_rent: number;
   carry_over: number;
   outstanding: number;
   year: string;
@@ -228,6 +229,7 @@ export interface OverviewRow {
   total_income: number;
   total_expense: number;
   net: number;
+  unpaid_rent: number;
   outstanding: number;
   monthly_rent: number;
   tenant_name: string | null;
@@ -238,6 +240,7 @@ export interface PortfolioTotals {
   income: number;
   expense: number;
   net: number;
+  unpaid_rent: number;
   outstanding: number;
   gain_pct: number | null;
 }

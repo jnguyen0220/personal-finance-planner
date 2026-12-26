@@ -81,7 +81,16 @@ export default function PropertyDetail() {
   const outstanding = outstandingQuery.data ?? null;
   const categories = categoriesQuery.data ?? [];
   const error =
-    propertyQuery.error ?? tenantsQuery.error ?? summaryQuery.error ?? transactionsQuery.error ?? null;
+    propertyQuery.error ??
+    tenantsQuery.error ??
+    summaryQuery.error ??
+    transactionsQuery.error ??
+    outstandingQuery.error ??
+    null;
+  const unpaidRent =
+    year === "all"
+      ? Math.max(outstanding?.outstanding ?? 0, 0)
+      : outstanding?.unpaid_rent ?? 0;
 
   // Mutations refetch only this property's queries plus the portfolio overview,
   // leaving other cached data (and cross-session reference data) untouched.
@@ -119,7 +128,7 @@ export default function PropertyDetail() {
     );
   }
 
-  if (!property || !summary) {
+  if (!property || !summary || (property.kind === "rental" && !outstanding)) {
     return (
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
         <BackLink filter={filter} />
@@ -137,6 +146,7 @@ export default function PropertyDetail() {
       ? ["transactions", "insurance", "hoa", "providers"]
       : ["transactions", "tenants", "insurance", "hoa", "providers", "messages"];
   const address = formatPropertyAddress(property);
+  const netCashFlow = summary.total_income - summary.total_expense - unpaidRent;
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-10">
@@ -311,13 +321,20 @@ export default function PropertyDetail() {
           </div>
           <div className="space-y-4 p-4 sm:p-5">
             <div className="card overflow-hidden">
-              <div className="grid grid-cols-1 divide-y divide-[var(--border)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              <div
+                className={`grid grid-cols-1 divide-y divide-[var(--border)] ${
+                  property.kind === "rental" ? "sm:grid-cols-4" : "sm:grid-cols-3"
+                } sm:divide-x sm:divide-y-0`}
+              >
                 <Stat label="Income" value={formatCurrency(summary.total_income)} tone="green" />
                 <Stat label="Expenses" value={formatCurrency(summary.total_expense)} tone="red" />
+                {property.kind === "rental" && (
+                  <Stat label="Non-payment loss" value={formatCurrency(unpaidRent)} tone="red" />
+                )}
                 <Stat
                   label="Net cash flow"
-                  value={formatCurrency(summary.total_income - summary.total_expense)}
-                  tone={summary.total_income - summary.total_expense >= 0 ? "green" : "red"}
+                  value={formatCurrency(netCashFlow)}
+                  tone={netCashFlow >= 0 ? "green" : "red"}
                 />
               </div>
               {property.kind === "rental" && outstanding && outstanding.outstanding > 0.005 && (
