@@ -81,7 +81,7 @@ export function PropertyEditForm({
             </Field>
             <Field label="Current use">
               <select className="input" value={kind} onChange={(e) => setKind(e.target.value as PropertyKind)}>
-                <option value="rental">Rented out</option>
+                <option value="rental">Rental property</option>
                 <option value="personal">Owner-occupied</option>
               </select>
             </Field>

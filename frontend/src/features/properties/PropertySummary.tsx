@@ -35,9 +35,19 @@ export function PropertyIcon({ kind }: { kind: PropertyKind }) {
   );
 }
 
-export function BackLink({ kind }: { kind?: PropertyKind }) {
+export function BackLink({
+  kind,
+  filter,
+}: {
+  kind?: PropertyKind;
+  filter?: PropertyKind | "all";
+}) {
+  const returnFilter = filter ?? kind;
   return (
-    <Link href={kind ? `/?type=${kind}` : "/"} className="link-action inline-flex items-center gap-1">
+    <Link
+      href={returnFilter ? `/?type=${returnFilter}` : "/"}
+      className="link-action inline-flex items-center gap-1"
+    >
       ← Back to properties
     </Link>
   );

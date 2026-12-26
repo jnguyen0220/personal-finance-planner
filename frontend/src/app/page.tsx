@@ -144,7 +144,7 @@ export default function Home() {
   const visibleNet = visibleTotals.income - visibleTotals.expense;
   const filterOptions: { value: PropertyFilter; label: string }[] = [
     { value: "all", label: "All properties" },
-    { value: "rental", label: "Rented out" },
+    { value: "rental", label: "Rental properties" },
     { value: "personal", label: "Owner-occupied" },
   ];
 
@@ -322,13 +322,17 @@ export default function Home() {
                             <tr key={row.property.id}>
                               <td className="td">
                                 <Link
-                                  href={`/properties/${row.property.id}`}
+                                  href={`/properties/${row.property.id}?type=${kindFilter}`}
                                   className="font-semibold text-[var(--brand-contrast)] hover:underline"
                                 >
                                   {row.property.name}
                                 </Link>
                                 <span className="mt-0.5 block text-xs text-[var(--muted)]">
-                                  {row.property.kind === "rental" ? "Rented out" : "Owner-occupied"}
+                                  {row.property.kind === "personal"
+                                    ? "Owner-occupied"
+                                    : row.tenant_name
+                                      ? "Rented out"
+                                      : "Vacant"}
                                 </span>
                               </td>
                               <td className="td text-right tabular-nums">{formatCurrency(row.total_income)}</td>
@@ -455,7 +459,7 @@ export default function Home() {
                 <th scope="col" className="th">Property</th>
                 <th scope="col" className="th">Use</th>
                 <th scope="col" className="th hidden sm:table-cell">Tenant</th>
-                <th scope="col" className="th text-right">Monthly rent / purchase date</th>
+                <th scope="col" className="th text-right">Monthly rent</th>
                 <th scope="col" className="th text-right">Details</th>
               </tr>
             </thead>
@@ -479,21 +483,29 @@ export default function Home() {
                       </div>
                     </td>
                     <td className="td">
-                      <StatusBadge tone={property.kind === "rental" ? "info" : "neutral"}>
-                        {property.kind === "rental" ? "Rented out" : "Owner-occupied"}
+                      <StatusBadge
+                        tone={property.kind === "rental" && operation?.tenant_name ? "info" : "neutral"}
+                      >
+                        {property.kind === "personal"
+                          ? "Owner-occupied"
+                          : operation?.tenant_name
+                            ? "Rented out"
+                            : "Vacant"}
                       </StatusBadge>
                     </td>
                     <td className="td hidden text-sm text-[var(--muted)] sm:table-cell">
                       {property.kind === "rental" ? operation?.tenant_name || "No tenant" : "—"}
                     </td>
                     <td className="td whitespace-nowrap text-right text-sm tabular-nums">
-                      {property.kind === "rental"
-                        ? formatCurrency(operation?.monthly_rent ?? 0)
-                        : formatPropertyDate(property.purchase_date)}
+                      {property.kind === "rental" &&
+                      operation?.tenant_name &&
+                      operation.monthly_rent > 0
+                        ? formatCurrency(operation.monthly_rent)
+                        : "—"}
                     </td>
                     <td className="td text-right">
                       <Link
-                        href={`/properties/${property.id}`}
+                        href={`/properties/${property.id}?type=${kindFilter}`}
                         className="btn-secondary whitespace-nowrap !px-3 !py-1.5"
                         aria-label={`View details for ${property.name}`}
                       >
@@ -531,7 +543,7 @@ export default function Home() {
             </Field>
             <Field label="Current use">
               <select className="input w-full" value={kind} onChange={(e) => setKind(e.target.value as PropertyKind)}>
-                <option value="rental">Rented out</option>
+                <option value="rental">Rental property</option>
                 <option value="personal">Owner-occupied</option>
               </select>
             </Field>
@@ -569,18 +581,6 @@ export default function Home() {
       )}
     </main>
   );
-}
-
-function formatPropertyDate(value: string | null): string {
-  if (!value) return "Not recorded";
-  const date = new Date(`${value}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
 }
 
 function SummaryMetric({

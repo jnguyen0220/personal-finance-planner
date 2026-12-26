@@ -8,7 +8,7 @@ use crate::notify;
 use crate::state::AppState;
 
 pub async fn list(State(st): State<AppState>) -> AppResult<Json<Vec<Notification>>> {
-    notify::reconcile(&st.pool).await?;
+    notify::reconcile(&st).await?;
     Ok(Json(notify::list_active(&st.pool).await?))
 }
 

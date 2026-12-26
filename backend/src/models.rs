@@ -346,6 +346,7 @@ pub struct Provider {
     pub name: String,
     pub phone: String,
     pub homepage: String,
+    pub updated_at: String,
     pub created_at: String,
 }
 
