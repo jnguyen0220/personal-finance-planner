@@ -444,6 +444,7 @@ pub struct OutstandingBalance {
     pub monthly_rent: f64,
     pub expected: f64,
     pub paid: f64,
+    pub unpaid_rent: f64,
     pub carry_over: f64,
     pub outstanding: f64,
     pub year: String,
@@ -455,6 +456,7 @@ pub struct OverviewRow {
     pub total_income: f64,
     pub total_expense: f64,
     pub net: f64,
+    pub unpaid_rent: f64,
     pub outstanding: f64,
     pub monthly_rent: f64,
     pub tenant_name: Option<String>,
@@ -467,6 +469,7 @@ pub struct PortfolioTotals {
     pub income: f64,
     pub expense: f64,
     pub net: f64,
+    pub unpaid_rent: f64,
     pub outstanding: f64,
     /// Net as a percentage of spend; None when nothing has been spent yet.
     pub gain_pct: Option<f64>,

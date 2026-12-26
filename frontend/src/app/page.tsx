@@ -109,19 +109,6 @@ export default function Home() {
     [properties, kindFilter, search],
   );
 
-  const totals = useMemo(
-    () =>
-      rows.reduce(
-        (sum, row) => ({
-          income: sum.income + row.total_income,
-          expense: sum.expense + row.total_expense,
-          outstanding: sum.outstanding + row.outstanding,
-        }),
-        { income: 0, expense: 0, outstanding: 0 },
-      ),
-    [rows],
-  );
-  const net = totals.income - totals.expense;
   const visibleFinancialRows = useMemo(
     () =>
       rows.filter(
@@ -135,13 +122,15 @@ export default function Home() {
         (sum, row) => ({
           income: sum.income + row.total_income,
           expense: sum.expense + row.total_expense,
+          unpaid_rent: sum.unpaid_rent + row.unpaid_rent,
           outstanding: sum.outstanding + row.outstanding,
         }),
-        { income: 0, expense: 0, outstanding: 0 },
+        { income: 0, expense: 0, unpaid_rent: 0, outstanding: 0 },
       ),
     [visibleFinancialRows],
   );
-  const visibleNet = visibleTotals.income - visibleTotals.expense;
+  const visibleNet =
+    visibleTotals.income - visibleTotals.expense - visibleTotals.unpaid_rent;
   const filterOptions: { value: PropertyFilter; label: string }[] = [
     { value: "all", label: "All properties" },
     { value: "rental", label: "Rental properties" },
@@ -262,7 +251,7 @@ export default function Home() {
                 aria-label={`Portfolio financials for ${year === "all" ? "all years" : year}`}
                 className={`relative isolate grid grid-cols-1 overflow-hidden rounded-2xl border border-[#294766] bg-gradient-to-br from-[#10233d] via-[#163756] to-[#1b4267] text-white shadow-[0_18px_42px_rgba(15,35,60,0.14)] divide-y divide-white/10 sm:divide-x sm:divide-y-0 ${
                   visibleFinancialRows.some(({ property }) => property.kind === "rental")
-                    ? "sm:grid-cols-4"
+                    ? "sm:grid-cols-5"
                     : "sm:grid-cols-3"
                 }`}
               >
@@ -281,6 +270,12 @@ export default function Home() {
                   value={formatCurrency(visibleTotals.expense)}
                   tone={visibleTotals.expense > 0.005 ? "negative" : "neutral"}
                   accent="expense"
+                />
+                <SummaryMetric
+                  label="Non-payment loss"
+                  value={formatCurrency(visibleTotals.unpaid_rent)}
+                  tone={visibleTotals.unpaid_rent > 0.005 ? "warning" : "neutral"}
+                  accent="rent"
                 />
                 <SummaryMetric
                   label="Net cash flow"
@@ -313,6 +308,7 @@ export default function Home() {
                             <th scope="col" className="th">Property</th>
                             <th scope="col" className="th text-right">Income</th>
                             <th scope="col" className="th text-right">Expenses</th>
+                            <th scope="col" className="th text-right">Non-payment loss</th>
                             <th scope="col" className="th text-right">Net</th>
                             <th scope="col" className="th text-right">Rent owed</th>
                           </tr>
@@ -337,6 +333,7 @@ export default function Home() {
                               </td>
                               <td className="td text-right tabular-nums">{formatCurrency(row.total_income)}</td>
                               <td className="td text-right tabular-nums">{formatCurrency(row.total_expense)}</td>
+                              <td className="td text-right tabular-nums">{formatCurrency(row.unpaid_rent)}</td>
                               <td className={`td text-right font-semibold tabular-nums ${row.net >= 0 ? "text-emerald-600" : "text-red-600"}`}>
                                 {formatCurrency(row.net)}
                               </td>

@@ -300,11 +300,17 @@ pub async fn overview(
             let spans = spans_by_prop.get(&p.id).unwrap_or(&empty_spans);
             let pm = paid_map.get(&p.id).unwrap_or(&empty_paid);
             let balance = compute_outstanding(spans, pm, selected_year);
+            let unpaid_rent = if year.is_some() {
+                balance.unpaid_rent
+            } else {
+                balance.outstanding.max(0.0)
+            };
             let tenant_name = tenant_map.get(&p.id).cloned();
             OverviewRow {
                 total_income,
                 total_expense,
-                net: total_income - total_expense,
+                net: total_income - total_expense - unpaid_rent,
+                unpaid_rent,
                 outstanding: balance.outstanding,
                 monthly_rent: balance.monthly_rent,
                 tenant_name,
@@ -519,16 +525,18 @@ fn portfolio_totals(rows: &[OverviewRow]) -> Vec<PortfolioTotals> {
                 income: 0.0,
                 expense: 0.0,
                 net: 0.0,
+                unpaid_rent: 0.0,
                 outstanding: 0.0,
                 gain_pct: None,
             });
         t.income += r.total_income;
         t.expense += r.total_expense;
+        t.unpaid_rent += r.unpaid_rent;
         t.outstanding += r.outstanding.max(0.0);
     }
     let mut totals: Vec<PortfolioTotals> = by_kind.into_values().collect();
     for t in &mut totals {
-        t.net = t.income - t.expense;
+        t.net = t.income - t.expense - t.unpaid_rent;
         t.gain_pct = if t.expense > 0.0 {
             Some(t.net / t.expense * 100.0)
         } else {
@@ -606,6 +614,7 @@ fn compute_outstanding(
                 monthly_rent: 0.0,
                 expected: 0.0,
                 paid: 0.0,
+                unpaid_rent: 0.0,
                 carry_over: 0.0,
                 outstanding: 0.0,
                 year,
@@ -652,6 +661,7 @@ fn compute_outstanding(
 
     let expected = year_expected(selected_year);
     let paid = paid_by_year.get(&selected_year).copied().unwrap_or(0.0);
+    let unpaid_rent = (expected - paid).max(0.0);
     // A property can be paid ahead. Rent owed cannot be negative; the credit
     // remains part of carry-over and offsets future rent.
     let outstanding = (carry_over + (expected - paid)).max(0.0);
@@ -673,6 +683,7 @@ fn compute_outstanding(
         monthly_rent,
         expected,
         paid,
+        unpaid_rent,
         carry_over,
         outstanding,
         year,
@@ -684,7 +695,27 @@ mod tests {
     use super::*;
 
     #[test]
-    fn overpaid_rent_has_no_negative_outstanding_balance() {
+    fn unpaid_rent_reflects_current_year_shortfall() {
+        let current_month = current_month_index();
+        let spans = [LeaseSpan {
+            start: current_year() * 12,
+            end: None,
+            rent: 1_500.0,
+            rent_due_day: None,
+        }];
+        let paid_by_year = HashMap::from([(current_year(), 500.0)]);
+
+        let balance = compute_outstanding(&spans, &paid_by_year, current_year());
+
+        let expected = (current_month - current_year() * 12 + 1) as f64 * 1_500.0;
+        assert_eq!(balance.expected, expected);
+        assert_eq!(balance.paid, 500.0);
+        assert_eq!(balance.unpaid_rent, expected - 500.0);
+        assert_eq!(balance.outstanding, expected - 500.0);
+    }
+
+    #[test]
+    fn overpaid_rent_has_no_nonpayment_loss() {
         let current_month = current_month_index();
         let spans = [LeaseSpan {
             start: current_month,
@@ -697,6 +728,7 @@ mod tests {
         let balance = compute_outstanding(&spans, &paid_by_year, current_year());
 
         assert_eq!(balance.outstanding, 0.0);
+        assert_eq!(balance.unpaid_rent, 0.0);
     }
 
     #[test]
@@ -716,6 +748,7 @@ mod tests {
         let balance = compute_outstanding(&spans, &paid_by_year, current_year());
 
         assert_eq!(balance.expected, 0.0);
+        assert_eq!(balance.unpaid_rent, 0.0);
         assert_eq!(balance.carry_over, 1_500.0);
         assert_eq!(balance.outstanding, 1_500.0);
     }
